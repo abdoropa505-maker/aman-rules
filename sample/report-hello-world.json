@@ -1,0 +1,1139 @@
+{
+  "families": [
+    {
+      "id": "code",
+      "rules": [
+        {
+          "id": 1,
+          "key": "multiplicity",
+          "metrics": [
+            {
+              "fix": "git remote -v",
+              "name": "remotes",
+              "unit": "عدد",
+              "value": 1
+            },
+            {
+              "fix": "git remote add mirror <url>",
+              "name": "remote_hosts",
+              "note": "github.com",
+              "unit": "عدد",
+              "value": 1
+            }
+          ],
+          "reason": "نسخة واحدة على مستضيف واحد: عطل عنده = فقدان الشغل. التعدد المقاس هو استقلال المستضيفين، مش عدد الـremotes على نفس المستضيف",
+          "source": "",
+          "title": "تكرار مستقل من أول يوم",
+          "title_en": "Independent redundancy from day one",
+          "verdict": "broken",
+          "witness": "أسماء المستضيفين وعدد الـremotes، من git remote -v"
+        },
+        {
+          "id": 2,
+          "key": "attribution",
+          "metrics": [
+            {
+              "fix": "git log --oneline | wc -l",
+              "name": "commits",
+              "unit": "عدد",
+              "value": 3
+            },
+            {
+              "fix": "git config commit.gpgsign true && git config user.signingkey <KEY>",
+              "name": "commits_signed",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git log --show-signature -5",
+              "name": "signed_ratio",
+              "unit": "٪",
+              "value": 0.0
+            },
+            {
+              "fix": "git shortlog -sne",
+              "name": "authors",
+              "unit": "عدد",
+              "value": 3
+            },
+            {
+              "fix": "git log --format='%h %ae'",
+              "name": "unattributed_commits",
+              "unit": "عدد",
+              "value": 0
+            }
+          ],
+          "reason": "3 من 3 كوميت بلا توقيع",
+          "source": "",
+          "title": "توقيع الكوميتات ونسبتها لمؤلفيها",
+          "title_en": "Every commit signed and attributed",
+          "verdict": "broken",
+          "witness": "signed_ratio + قائمة المؤلفين + عدد الكوميتات المجهولة"
+        },
+        {
+          "id": 3,
+          "key": "execution",
+          "metrics": [
+            {
+              "fix": "python3 -m unittest discover -s tests -v",
+              "name": "test_files",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "python3 -m unittest discover -s tests -v",
+              "name": "test_lines",
+              "unit": "سطر",
+              "value": 0
+            },
+            {
+              "fix": "git ls-files '*.py' | xargs wc -l",
+              "name": "source_lines",
+              "unit": "سطر",
+              "value": 0
+            },
+            {
+              "fix": "أضف خطوة تشغيل الاختبارات في .github/workflows",
+              "name": "ci_runs_tests",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "خلّي الاختبار ينادي الوحدة الحقيقية مش نسخة مزيّفة",
+              "name": "tests_import_repo_code",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "الفحص ده بيقرا بايثون بس؛ لمشروع بلغة تانية محتاج فحص خاص بيها",
+              "name": "python_share_pct",
+              "unit": "٪",
+              "value": 0.0
+            }
+          ],
+          "reason": "مفيش كود مصدري يتقاس",
+          "source": "",
+          "title": "التحقق بالتشغيل",
+          "title_en": "Verified by execution",
+          "verdict": "unknown",
+          "witness": "ملفات الاختبار + سطر الـCI اللي بيشغّلها + إن الاختبار بيستدعي الوحدة الحقيقية"
+        },
+        {
+          "id": 4,
+          "key": "canonical",
+          "metrics": [
+            {
+              "fix": "pip freeze > requirements.txt  |  npm install --package-lock-only",
+              "name": "lockfiles",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "أضف ملف اعتماديات مثبّت",
+              "name": "dependencies",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "بدّل >= و^ و~ بـ ==",
+              "name": "exact_pins",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "pip-compile --generate-hashes  |  npm ci",
+              "name": "exact_ratio",
+              "unit": "٪",
+              "value": 0.0
+            },
+            {
+              "fix": "git tag -a v1.0.0 -m 'v1.0.0' && git push --tags",
+              "name": "tags",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git describe --tags --abbrev=0",
+              "name": "latest_tag",
+              "unit": "نص",
+              "value": "—"
+            }
+          ],
+          "reason": "مفيش اعتماديات ولا وسوم: مفيش نسخة مرجعية تتقاس",
+          "source": "",
+          "title": "نسخة مرجعية واحدة مثبتة",
+          "title_en": "One canonical pinned version",
+          "verdict": "unknown",
+          "witness": "lockfiles + exact_ratio + قائمة الوسوم وآخرها"
+        },
+        {
+          "id": 5,
+          "key": "original",
+          "metrics": [
+            {
+              "fix": "git ls-files | xargs file | grep -i binary",
+              "name": "binaries",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum <file> >> SHA256SUMS",
+              "name": "binaries_without_hash",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum -c SHA256SUMS",
+              "name": "checksum_files",
+              "unit": "عدد",
+              "value": 0
+            }
+          ],
+          "reason": "مفيش ملفات ثنائية محفوظة في المستودع، فمفيش ملف بيتغير من غير ما حد يشوف",
+          "source": "",
+          "title": "بصمة لكل ملف ثنائي",
+          "title_en": "Fingerprinted artifacts",
+          "verdict": "verified",
+          "witness": "كل ملف ثنائي وأول بصمة ليه في ملف بصمات"
+        },
+        {
+          "id": 6,
+          "key": "authorization",
+          "metrics": [
+            {
+              "fix": "mkdir -p .github && echo '* @owner' > .github/CODEOWNERS",
+              "name": "codeowners",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "git tag -s v1.0.0 -m 'v1.0.0'",
+              "name": "signed_tags",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git tag --list",
+              "name": "tags",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "gh api -X PUT repos/:owner/:repo/branches/main/protection",
+              "name": "branch_protection",
+              "unit": "0/1",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "أضف .github/workflows/release.yml يشتغل على الوسوم بس",
+              "name": "release_workflow",
+              "unit": "0/1",
+              "value": 0
+            }
+          ],
+          "reason": "حماية الفرع مش مقروءة من غير API المستضيف؛ شغّل --online أو نفّذ أمر الفحص",
+          "source": "",
+          "title": "إذن النشر",
+          "title_en": "Release authorization",
+          "verdict": "unknown",
+          "witness": "CODEOWNERS + حماية الفرع من الـAPI + عدد الوسوم الموقعة"
+        },
+        {
+          "id": 8,
+          "key": "supply_chain",
+          "metrics": [
+            {
+              "fix": "ls .github/workflows",
+              "name": "workflows",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "ثبّت كل uses: على SHA كامل: uses: owner/action@<40-hex> # vX",
+              "name": "unpinned_actions",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "https://api.securityscorecards.dev/projects/github.com/<owner>/<repo>",
+              "name": "scorecard_score",
+              "unit": "/١٠",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "شغّل --online أو نفّذ scorecard --local . --checks Pinned-Dependencies",
+              "name": "scorecard_pinned_dependencies",
+              "unit": "/١٠",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "شغّل --online أو نفّذ scorecard --local . --checks Branch-Protection",
+              "name": "scorecard_branch_protection",
+              "unit": "/١٠",
+              "value": "غير معروف"
+            }
+          ],
+          "reason": "درجة سلسلة التوريد مش مقروءة من غير --online، والأوامر المثبتة سليمة",
+          "source": "https://github.com/ossf/scorecard/blob/main/docs/checks.md · https://slsa.dev/spec/",
+          "title": "درجة سلسلة التوريد",
+          "title_en": "Supply-chain score",
+          "verdict": "unknown",
+          "witness": "درجة Scorecard لكل فحص من الـAPI + كل uses: مش مثبت على SHA"
+        },
+        {
+          "id": 9,
+          "key": "asvs_pack",
+          "metrics": [
+            {
+              "fix": "شيل shell=True وeval/exec وpickle، وابنِ SQL بباراميترز مش f-string",
+              "name": "injection_sinks",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "حط permissions: contents: read في أول كل workflow (أقل امتياز)",
+              "name": "workflows_without_permissions",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "امسح كلمة السر/التوكن من أي سطر طباعة أو لوج (CWE-532)",
+              "name": "secret_logging_hits",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "زوّد الأنماط اللي بتفحصها القائمة في measure.py",
+              "name": "cwe_patterns_checked",
+              "unit": "عدد",
+              "value": 12
+            },
+            {
+              "fix": "راجع .cwe-allow: كل استثناء مكتوب بالاسم والمسار",
+              "name": "cwe_allowlisted",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git ls-files | wc -l",
+              "name": "source_files_scanned",
+              "unit": "عدد",
+              "value": 0
+            }
+          ],
+          "reason": "مفيش كود مصدري يتفحص",
+          "source": "https://owasp.org/www-project-application-security-verification-standard/ · https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html · https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+          "title": "فحص المدخلات والصلاحيات والتسجيل",
+          "title_en": "Input, authorization and logging checks",
+          "verdict": "unknown",
+          "witness": "كل لقب باسم الـCWE + المسار ورقم السطر + قائمة الأنماط اللي اتفحصت"
+        },
+        {
+          "id": 10,
+          "key": "agent",
+          "metrics": [
+            {
+              "fix": "اكتب جدول في AGENT.md: | الفعل | أثر عالي | موافقة | سجل |",
+              "name": "agent_actions_declared",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "علّم الأفعال عالية الأثر بـ نعم في AGENT.md",
+              "name": "high_impact_actions",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "كل فعل عالي الأثر لازم موافقة مطلوبة، مش موافقة اختيارية",
+              "name": "high_impact_without_approval",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "كل فعل عالي الأثر لازم سجل: مسار ملف أو سطر في سجل المنصة",
+              "name": "high_impact_without_log",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "كل أمر عالي الأثر في الكود يتسجل في AGENT.md أو يتشال",
+              "name": "ungated_high_impact",
+              "unit": "عدد",
+              "value": 0
+            }
+          ],
+          "reason": "مفيش AGENT.md ومفيش أمر عالي الأثر في الكود: مفيش سطح وكيل يتقاس",
+          "source": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ · https://openai.com/index/practices-for-governing-agentic-ai-systems/",
+          "title": "أفعال الوكيل معلنة ومحتاجة موافقة",
+          "title_en": "Agent actions declared and gated",
+          "verdict": "unknown",
+          "witness": "سطر في AGENT.md لكل فعل + كل أمر عالي الأثر في الكود ومش معلن"
+        },
+        {
+          "id": 11,
+          "key": "restore",
+          "metrics": [
+            {
+              "fix": "python3 measure.py . --restore-test",
+              "name": "restore_log_entries",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "python3 measure.py . --restore-test",
+              "name": "last_restore_age_days",
+              "unit": "يوم",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "python3 measure.py . --restore-test",
+              "name": "last_restore_result",
+              "unit": "نص",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "خد النسخة من مستضيف تاني (rule 1) واسترجع منها",
+              "name": "offsite_restore",
+              "unit": "0/1",
+              "value": 0
+            }
+          ],
+          "reason": "مفيش RESTORE.log: الاسترجاع ما اتجربش ولا مرة",
+          "source": "https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf · https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final",
+          "title": "نسخة احتياطية ما اتجرّبتش مش نسخة",
+          "title_en": "An untested backup is not a backup",
+          "verdict": "unknown",
+          "witness": "سطر في RESTORE.log: التاريخ، الوسم، النتيجة، مصدر النسخة، بصمة الشجرة"
+        }
+      ],
+      "summary": {
+        "broken": 2,
+        "unknown": 7,
+        "verified": 1
+      },
+      "title": "قواعد الكود",
+      "title_en": "code rules"
+    },
+    {
+      "id": "account",
+      "rules": [
+        {
+          "id": 1,
+          "key": "owner_two_factor",
+          "metrics": [
+            {
+              "fix": "gh api user --jq .two_factor_authentication  |  Settings ← Password and authentication ← Enable 2FA",
+              "name": "two_factor",
+              "unit": "0/1",
+              "value": "غير معروف"
+            }
+          ],
+          "reason": "حالة العاملين على الحساب مش مقروءة من غير API المستضيف: شغّل --online بـGITHUB_TOKEN أو نفّذ الأمر بنفسك",
+          "source": "",
+          "title": "الحساب اللي شايل الشغل عليه عاملين",
+          "title_en": "Work-bearing accounts use two-factor",
+          "verdict": "unknown",
+          "witness": "أسماء المستضيفين وعدد الـremotes، من git remote -v"
+        },
+        {
+          "id": 2,
+          "key": "push_accounts_two_factor",
+          "metrics": [
+            {
+              "fix": "gh api repos/:owner/:repo/collaborators?affiliation=direct --jq '.[].login'",
+              "name": "push_accounts",
+              "unit": "عدد",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "gh api orgs/:org --jq .two_factor_requirement_enabled",
+              "name": "org_requires_two_factor",
+              "unit": "0/1",
+              "value": "غير معروف"
+            },
+            {
+              "fix": "gh api user --jq .two_factor_authentication",
+              "name": "owner_two_factor",
+              "unit": "0/1",
+              "value": "غير معروف"
+            }
+          ],
+          "reason": "قائمة الحسابات اللي بتدفع وحالة العاملين بتاعتها مش مقروءة من غير API المستضيف: شغّل --online",
+          "source": "",
+          "title": "كل حساب يقدر يدفع على المستودع عليه عاملين",
+          "title_en": "Every push-capable account uses two-factor",
+          "verdict": "unknown",
+          "witness": "signed_ratio + قائمة المؤلفين + عدد الكوميتات المجهولة"
+        }
+      ],
+      "summary": {
+        "broken": 0,
+        "unknown": 2,
+        "verified": 0
+      },
+      "title": "قواعد الحساب",
+      "title_en": "account rules"
+    },
+    {
+      "id": "secrets",
+      "rules": [
+        {
+          "id": 1,
+          "key": "no_secret_in_history",
+          "metrics": [
+            {
+              "fix": "ألغِ المفتاح من الخدمة الأول، وبعدها git filter-repo --invert-paths --path <الملف>",
+              "name": "secrets_found",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git log -p --all --no-color",
+              "name": "commits_scanned",
+              "unit": "عدد",
+              "value": 4
+            },
+            {
+              "fix": "مفتاح تحت tests/ أو certs/ بيتحسب سر برضه: الأداة مابتفرّقش مفتاح اختبار عن مفتاح شغل",
+              "name": "secrets_in_test_paths",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "قيم متسلسلة أو فيها example/dummy: بتتحسب نموذج مش سر",
+              "name": "placeholders_ignored",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "ارفع السقف: python3 measure.py <path> --history-cap 200000000",
+              "name": "history_truncated",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "شيل المفتاح من الملف الحالي، وحطه في متغير بيئة أو في الخزنة",
+              "name": "secrets_in_worktree",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "راجع .secrets-allow: كل استثناء مكتوب بالاسم والمسار",
+              "name": "secrets_allowlisted",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git ls-files | wc -l",
+              "name": "worktree_files_scanned",
+              "unit": "عدد",
+              "value": 1
+            },
+            {
+              "fix": "قيم متسلسلة أو فيها example/dummy في الشغل الحالي: نموذج مش سر",
+              "name": "worktree_placeholders_ignored",
+              "unit": "عدد",
+              "value": 0
+            }
+          ],
+          "reason": "صفر سر في 4 كوميت، ومفيش قيم نموذج",
+          "source": "",
+          "title": "مفيش سر في تاريخ الكوميتات",
+          "title_en": "No secret in commit history",
+          "verdict": "verified",
+          "witness": "أسماء المستضيفين وعدد الـremotes، من git remote -v"
+        },
+        {
+          "id": 2,
+          "key": "no_personal_email_in_public",
+          "metrics": [
+            {
+              "fix": "git log --format=%ae | sort -u",
+              "name": "author_emails",
+              "unit": "عدد",
+              "value": 3
+            },
+            {
+              "fix": "git config user.email \"<id>+<user>@users.noreply.github.com\"",
+              "name": "personal_author_emails",
+              "unit": "عدد",
+              "value": 3
+            },
+            {
+              "fix": "gh api repos/:owner/:repo --jq .private",
+              "name": "repo_visibility",
+              "unit": "نص",
+              "value": "غير معروف"
+            }
+          ],
+          "reason": "ظهور المستودع (علني/خاص) مش مقروء من غير API المستضيف: شغّل --online",
+          "source": "",
+          "title": "مفيش إيميل شخصي كمؤلف في مستودع علني",
+          "title_en": "No personal email as author in a public repository",
+          "verdict": "unknown",
+          "witness": "signed_ratio + قائمة المؤلفين + عدد الكوميتات المجهولة"
+        },
+        {
+          "id": 3,
+          "key": "revoke_before_rewrite",
+          "metrics": [
+            {
+              "fix": "أنشئ SECURITY-INCIDENTS.md وفيه سطر «- أُلغي من الخدمة: <تاريخ>» لكل حادثة",
+              "name": "incidents",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "لا ينطبق قبل وجود السجل",
+              "name": "incidents_without_revocation",
+              "unit": "عدد",
+              "value": "غير معروف"
+            }
+          ],
+          "reason": "مفيش سجل حوادث (SECURITY-INCIDENTS.md)، فمفيش دليل إن السر بيتلغي قبل إزالة التاريخ",
+          "source": "",
+          "title": "إلغاء السر قبل إعادة كتابة التاريخ",
+          "title_en": "Revoke the secret before rewriting history",
+          "verdict": "unknown",
+          "witness": "ملفات الاختبار + سطر الـCI اللي بيشغّلها + إن الاختبار بيستدعي الوحدة الحقيقية"
+        }
+      ],
+      "summary": {
+        "broken": 0,
+        "unknown": 2,
+        "verified": 1
+      },
+      "title": "قواعد الأسرار",
+      "title_en": "secrets rules"
+    },
+    {
+      "id": "ledger",
+      "rules": [
+        {
+          "id": 7,
+          "key": "ledger",
+          "metrics": [
+            {
+              "fix": "git log --oneline | wc -l",
+              "name": "recorded_entries",
+              "unit": "عدد",
+              "value": 3
+            },
+            {
+              "fix": "git add -A && git commit -m '<ايه اللي اتغير وليه>'",
+              "name": "unrecorded_changes",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "متعملش rebase ولا amend على فرع مشترك: ادفع كوميت جديد بدل تعديل القديم",
+              "name": "chain_append_only",
+              "unit": "0/1",
+              "value": 1
+            },
+            {
+              "fix": "اكتب في سطر الكوميت ايه اللي اتغير، مش 'update'",
+              "name": "message_quality_ratio",
+              "unit": "٪",
+              "value": 66.7
+            },
+            {
+              "fix": "اكتب دفتر فهرس (INDEX.md) فيه كل ملف بالاسم والتاريخ",
+              "name": "register_coverage",
+              "note": "مفيش دفتر: في مستودع git السجل هو الكوميتات",
+              "unit": "٪",
+              "value": 0.0
+            },
+            {
+              "fix": "أضف .github/workflows/ci.yml يشتغل على push",
+              "name": "ci_configs",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "خلي الـCI يشتغل على push/pull_request، مش يدوي بس",
+              "name": "machine_witness",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "أضف verify.sh (أو make check) يشغّل الفحص من غير ما الكاتب موجود",
+              "name": "verifier_entry_point",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "سجّل مراجعة بتاريخ واسم في REVIEW.md أو approvals/",
+              "name": "human_witness",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "git ls-files | xargs file | grep -i binary",
+              "name": "binaries",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum <file> >> SHA256SUMS",
+              "name": "binaries_without_hash",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum -c SHA256SUMS",
+              "name": "checksum_files",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum -c SHA256SUMS",
+              "name": "checksums_verify_now",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "خلي الـCI أو verify.sh يشغّل sha256sum -c SHA256SUMS",
+              "name": "checksums_enforced",
+              "unit": "0/1",
+              "value": 0
+            }
+          ],
+          "reason": "السجل: 1 من 3 كوميت رسالته متقولش ايه اللي اتغير | الشاهد: مفيش CI: مفيش شاهد آلي، مفيش فحص يقدر حد تاني يشغّله بأمر واحد، مفيش سجل مراجعة بتاريخ داخل المستودع | الضمان: مفيش أصول ثنائية محفوظة، فمفيش حاجة محتاجة رهن",
+          "source": "https://www.rfc-editor.org/rfc/rfc3161 · https://csrc.nist.gov/pubs/sp/800/92/final",
+          "title": "السجل المكتوب والشاهد",
+          "title_en": "The written record and the witness",
+          "verdict": "broken",
+          "witness": "سطر في السجل لكل عملية + شاهد بيشوف + بصمة حد بيشيكها"
+        }
+      ],
+      "summary": {
+        "broken": 1,
+        "unknown": 0,
+        "verified": 0
+      },
+      "title": "السجل والشاهد",
+      "title_en": "the record and the witness"
+    }
+  ],
+  "family_filter": "all",
+  "rules": [
+    {
+      "id": 1,
+      "key": "multiplicity",
+      "metrics": [
+        {
+          "fix": "git remote -v",
+          "name": "remotes",
+          "unit": "عدد",
+          "value": 1
+        },
+        {
+          "fix": "git remote add mirror <url>",
+          "name": "remote_hosts",
+          "note": "github.com",
+          "unit": "عدد",
+          "value": 1
+        }
+      ],
+      "reason": "نسخة واحدة على مستضيف واحد: عطل عنده = فقدان الشغل. التعدد المقاس هو استقلال المستضيفين، مش عدد الـremotes على نفس المستضيف",
+      "source": "",
+      "title": "تكرار مستقل من أول يوم",
+      "title_en": "Independent redundancy from day one",
+      "verdict": "broken",
+      "witness": "أسماء المستضيفين وعدد الـremotes، من git remote -v"
+    },
+    {
+      "id": 2,
+      "key": "attribution",
+      "metrics": [
+        {
+          "fix": "git log --oneline | wc -l",
+          "name": "commits",
+          "unit": "عدد",
+          "value": 3
+        },
+        {
+          "fix": "git config commit.gpgsign true && git config user.signingkey <KEY>",
+          "name": "commits_signed",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "git log --show-signature -5",
+          "name": "signed_ratio",
+          "unit": "٪",
+          "value": 0.0
+        },
+        {
+          "fix": "git shortlog -sne",
+          "name": "authors",
+          "unit": "عدد",
+          "value": 3
+        },
+        {
+          "fix": "git log --format='%h %ae'",
+          "name": "unattributed_commits",
+          "unit": "عدد",
+          "value": 0
+        }
+      ],
+      "reason": "3 من 3 كوميت بلا توقيع",
+      "source": "",
+      "title": "توقيع الكوميتات ونسبتها لمؤلفيها",
+      "title_en": "Every commit signed and attributed",
+      "verdict": "broken",
+      "witness": "signed_ratio + قائمة المؤلفين + عدد الكوميتات المجهولة"
+    },
+    {
+      "id": 3,
+      "key": "execution",
+      "metrics": [
+        {
+          "fix": "python3 -m unittest discover -s tests -v",
+          "name": "test_files",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "python3 -m unittest discover -s tests -v",
+          "name": "test_lines",
+          "unit": "سطر",
+          "value": 0
+        },
+        {
+          "fix": "git ls-files '*.py' | xargs wc -l",
+          "name": "source_lines",
+          "unit": "سطر",
+          "value": 0
+        },
+        {
+          "fix": "أضف خطوة تشغيل الاختبارات في .github/workflows",
+          "name": "ci_runs_tests",
+          "unit": "0/1",
+          "value": 0
+        },
+        {
+          "fix": "خلّي الاختبار ينادي الوحدة الحقيقية مش نسخة مزيّفة",
+          "name": "tests_import_repo_code",
+          "unit": "0/1",
+          "value": 0
+        },
+        {
+          "fix": "الفحص ده بيقرا بايثون بس؛ لمشروع بلغة تانية محتاج فحص خاص بيها",
+          "name": "python_share_pct",
+          "unit": "٪",
+          "value": 0.0
+        }
+      ],
+      "reason": "مفيش كود مصدري يتقاس",
+      "source": "",
+      "title": "التحقق بالتشغيل",
+      "title_en": "Verified by execution",
+      "verdict": "unknown",
+      "witness": "ملفات الاختبار + سطر الـCI اللي بيشغّلها + إن الاختبار بيستدعي الوحدة الحقيقية"
+    },
+    {
+      "id": 4,
+      "key": "canonical",
+      "metrics": [
+        {
+          "fix": "pip freeze > requirements.txt  |  npm install --package-lock-only",
+          "name": "lockfiles",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "أضف ملف اعتماديات مثبّت",
+          "name": "dependencies",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "بدّل >= و^ و~ بـ ==",
+          "name": "exact_pins",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "pip-compile --generate-hashes  |  npm ci",
+          "name": "exact_ratio",
+          "unit": "٪",
+          "value": 0.0
+        },
+        {
+          "fix": "git tag -a v1.0.0 -m 'v1.0.0' && git push --tags",
+          "name": "tags",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "git describe --tags --abbrev=0",
+          "name": "latest_tag",
+          "unit": "نص",
+          "value": "—"
+        }
+      ],
+      "reason": "مفيش اعتماديات ولا وسوم: مفيش نسخة مرجعية تتقاس",
+      "source": "",
+      "title": "نسخة مرجعية واحدة مثبتة",
+      "title_en": "One canonical pinned version",
+      "verdict": "unknown",
+      "witness": "lockfiles + exact_ratio + قائمة الوسوم وآخرها"
+    },
+    {
+      "id": 5,
+      "key": "original",
+      "metrics": [
+        {
+          "fix": "git ls-files | xargs file | grep -i binary",
+          "name": "binaries",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "sha256sum <file> >> SHA256SUMS",
+          "name": "binaries_without_hash",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "sha256sum -c SHA256SUMS",
+          "name": "checksum_files",
+          "unit": "عدد",
+          "value": 0
+        }
+      ],
+      "reason": "مفيش ملفات ثنائية محفوظة في المستودع، فمفيش ملف بيتغير من غير ما حد يشوف",
+      "source": "",
+      "title": "بصمة لكل ملف ثنائي",
+      "title_en": "Fingerprinted artifacts",
+      "verdict": "verified",
+      "witness": "كل ملف ثنائي وأول بصمة ليه في ملف بصمات"
+    },
+    {
+      "id": 6,
+      "key": "authorization",
+      "metrics": [
+        {
+          "fix": "mkdir -p .github && echo '* @owner' > .github/CODEOWNERS",
+          "name": "codeowners",
+          "unit": "0/1",
+          "value": 0
+        },
+        {
+          "fix": "git tag -s v1.0.0 -m 'v1.0.0'",
+          "name": "signed_tags",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "git tag --list",
+          "name": "tags",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "gh api -X PUT repos/:owner/:repo/branches/main/protection",
+          "name": "branch_protection",
+          "unit": "0/1",
+          "value": "غير معروف"
+        },
+        {
+          "fix": "أضف .github/workflows/release.yml يشتغل على الوسوم بس",
+          "name": "release_workflow",
+          "unit": "0/1",
+          "value": 0
+        }
+      ],
+      "reason": "حماية الفرع مش مقروءة من غير API المستضيف؛ شغّل --online أو نفّذ أمر الفحص",
+      "source": "",
+      "title": "إذن النشر",
+      "title_en": "Release authorization",
+      "verdict": "unknown",
+      "witness": "CODEOWNERS + حماية الفرع من الـAPI + عدد الوسوم الموقعة"
+    },
+    {
+      "id": 8,
+      "key": "supply_chain",
+      "metrics": [
+        {
+          "fix": "ls .github/workflows",
+          "name": "workflows",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "ثبّت كل uses: على SHA كامل: uses: owner/action@<40-hex> # vX",
+          "name": "unpinned_actions",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "https://api.securityscorecards.dev/projects/github.com/<owner>/<repo>",
+          "name": "scorecard_score",
+          "unit": "/١٠",
+          "value": "غير معروف"
+        },
+        {
+          "fix": "شغّل --online أو نفّذ scorecard --local . --checks Pinned-Dependencies",
+          "name": "scorecard_pinned_dependencies",
+          "unit": "/١٠",
+          "value": "غير معروف"
+        },
+        {
+          "fix": "شغّل --online أو نفّذ scorecard --local . --checks Branch-Protection",
+          "name": "scorecard_branch_protection",
+          "unit": "/١٠",
+          "value": "غير معروف"
+        }
+      ],
+      "reason": "درجة سلسلة التوريد مش مقروءة من غير --online، والأوامر المثبتة سليمة",
+      "source": "https://github.com/ossf/scorecard/blob/main/docs/checks.md · https://slsa.dev/spec/",
+      "title": "درجة سلسلة التوريد",
+      "title_en": "Supply-chain score",
+      "verdict": "unknown",
+      "witness": "درجة Scorecard لكل فحص من الـAPI + كل uses: مش مثبت على SHA"
+    },
+    {
+      "id": 9,
+      "key": "asvs_pack",
+      "metrics": [
+        {
+          "fix": "شيل shell=True وeval/exec وpickle، وابنِ SQL بباراميترز مش f-string",
+          "name": "injection_sinks",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "حط permissions: contents: read في أول كل workflow (أقل امتياز)",
+          "name": "workflows_without_permissions",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "امسح كلمة السر/التوكن من أي سطر طباعة أو لوج (CWE-532)",
+          "name": "secret_logging_hits",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "زوّد الأنماط اللي بتفحصها القائمة في measure.py",
+          "name": "cwe_patterns_checked",
+          "unit": "عدد",
+          "value": 12
+        },
+        {
+          "fix": "راجع .cwe-allow: كل استثناء مكتوب بالاسم والمسار",
+          "name": "cwe_allowlisted",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "git ls-files | wc -l",
+          "name": "source_files_scanned",
+          "unit": "عدد",
+          "value": 0
+        }
+      ],
+      "reason": "مفيش كود مصدري يتفحص",
+      "source": "https://owasp.org/www-project-application-security-verification-standard/ · https://cwe.mitre.org/top25/archive/2026/2026_cwe_top25.html · https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+      "title": "فحص المدخلات والصلاحيات والتسجيل",
+      "title_en": "Input, authorization and logging checks",
+      "verdict": "unknown",
+      "witness": "كل لقب باسم الـCWE + المسار ورقم السطر + قائمة الأنماط اللي اتفحصت"
+    },
+    {
+      "id": 10,
+      "key": "agent",
+      "metrics": [
+        {
+          "fix": "اكتب جدول في AGENT.md: | الفعل | أثر عالي | موافقة | سجل |",
+          "name": "agent_actions_declared",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "علّم الأفعال عالية الأثر بـ نعم في AGENT.md",
+          "name": "high_impact_actions",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "كل فعل عالي الأثر لازم موافقة مطلوبة، مش موافقة اختيارية",
+          "name": "high_impact_without_approval",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "كل فعل عالي الأثر لازم سجل: مسار ملف أو سطر في سجل المنصة",
+          "name": "high_impact_without_log",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "كل أمر عالي الأثر في الكود يتسجل في AGENT.md أو يتشال",
+          "name": "ungated_high_impact",
+          "unit": "عدد",
+          "value": 0
+        }
+      ],
+      "reason": "مفيش AGENT.md ومفيش أمر عالي الأثر في الكود: مفيش سطح وكيل يتقاس",
+      "source": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ · https://openai.com/index/practices-for-governing-agentic-ai-systems/",
+      "title": "أفعال الوكيل معلنة ومحتاجة موافقة",
+      "title_en": "Agent actions declared and gated",
+      "verdict": "unknown",
+      "witness": "سطر في AGENT.md لكل فعل + كل أمر عالي الأثر في الكود ومش معلن"
+    },
+    {
+      "id": 11,
+      "key": "restore",
+      "metrics": [
+        {
+          "fix": "python3 measure.py . --restore-test",
+          "name": "restore_log_entries",
+          "unit": "عدد",
+          "value": 0
+        },
+        {
+          "fix": "python3 measure.py . --restore-test",
+          "name": "last_restore_age_days",
+          "unit": "يوم",
+          "value": "غير معروف"
+        },
+        {
+          "fix": "python3 measure.py . --restore-test",
+          "name": "last_restore_result",
+          "unit": "نص",
+          "value": "غير معروف"
+        },
+        {
+          "fix": "خد النسخة من مستضيف تاني (rule 1) واسترجع منها",
+          "name": "offsite_restore",
+          "unit": "0/1",
+          "value": 0
+        }
+      ],
+      "reason": "مفيش RESTORE.log: الاسترجاع ما اتجربش ولا مرة",
+      "source": "https://www.cisa.gov/sites/default/files/publications/data_backup_options.pdf · https://csrc.nist.gov/pubs/sp/800/34/r1/upd1/final",
+      "title": "نسخة احتياطية ما اتجرّبتش مش نسخة",
+      "title_en": "An untested backup is not a backup",
+      "verdict": "unknown",
+      "witness": "سطر في RESTORE.log: التاريخ، الوسم، النتيجة، مصدر النسخة، بصمة الشجرة"
+    }
+  ],
+  "summary": {
+    "broken": 2,
+    "unknown": 7,
+    "verified": 1
+  },
+  "summary_all": {
+    "broken": 3,
+    "unknown": 11,
+    "verified": 2
+  },
+  "target": "octocat/Hello-World@7fd1a60",
+  "tool": "measure.py",
+  "version": "1.2.0"
+}
