@@ -18,13 +18,13 @@ Every rule here has a **failure it prevents**, a **measurement**, and **one comm
 
 | Family | Verified | Broken | Not measurable |
 |---|---|---|---|
-| Code | 3 | 3 | 4 |
+| Code | 4 | 3 | 3 |
 | Account | 0 | 0 | 2 |
 | Secrets | 1 | 0 | 2 |
-| Record and witness | 0 | 1 | 0 |
-| **Total** | **4** | **4** | **8** |
+| Record and witness | 1 | 0 | 0 |
+| **Total** | **6** | **3** | **7** |
 
-What is broken is written here instead of hidden: the repository has one host (no second host yet), its commits are not signed (there is no signing key on the machine that wrote it), and **CI is not wired yet**, so the rules that depend on tests running automatically read as broken. The human review of a change happens at the host, which the tool cannot read from inside the repository, so the record-and-witness rule reads as broken on the same missing CI. Adding `.github/workflows/ci.yml` moves four of these at once; that is the next commit.
+What is broken is written here instead of hidden: the repository has one host (no second host yet), its commits are not signed (there is no signing key on the machine that wrote it), and two workflows still name their actions by tag instead of a commit SHA. The record-and-witness rule no longer waits on a human review inside the repository: its witness is a number the tool shows and does not judge, so the record and the guarantee carry that verdict.
 
 What is broken is written here instead of hidden: the repository has one host (no second host yet) and its commits are not signed (there is no signing key on the machine that wrote it). Both are real, and both are the next thing to fix. The record-and-witness rule reads "not measurable" because the human review of a change happens at the host, which the tool cannot read from inside the repository.
 
@@ -140,12 +140,13 @@ This repository is measured by the same tool, against the same standard, with no
 
 | Family | Verified | Broken | Not measurable |
 |---|---|---|---|
-| Code | 4 | 2 | 4 |
+| Code | 4 | 3 | 3 |
 | Account | 0 | 0 | 2 |
 | Secrets | 1 | 0 | 2 |
-| **Total** | **5** | **2** | **8** |
+| Record and witness | 1 | 0 | 0 |
+| **Total** | **6** | **3** | **7** |
 
-What is broken is written here instead of hidden: the repository has one host (no second host yet) and its commits are not signed (there is no signing key on the machine that wrote it). Both are real, and both are the next thing to fix.
+What is broken is written here instead of hidden: the repository has one host (no second host yet), its commits are not signed (there is no signing key on the machine that wrote it), and the two workflows name `actions/checkout` and `actions/setup-python` by tag rather than by commit SHA. All three are real, and each is one change away.
 
 ## License
 
