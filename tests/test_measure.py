@@ -400,6 +400,8 @@ class TestAccountChecks(unittest.TestCase):
         self.assertEqual(measure.check_push_accounts_two_factor({}, online)["verdict"], measure.UNKNOWN)
         online = {"two_factor": False, "push_accounts": ["owner"], "org_requires_two_factor": False}
         self.assertEqual(measure.check_push_accounts_two_factor({}, online)["verdict"], measure.BROKEN)
+        online = {"two_factor": None, "push_accounts": ["owner"], "org_requires_two_factor": None}
+        self.assertEqual(measure.check_push_accounts_two_factor({}, online)["verdict"], measure.UNKNOWN)
 
 
 class TestSecretsChecks(unittest.TestCase):

@@ -985,6 +985,10 @@ def check_push_accounts_two_factor(f, online=None):
     if org2fa:
         return result(2, "push_accounts_two_factor", ACCOUNT_RULES[1][2], VERIFIED,
                       "الأورجانيزيشن بيفرض العاملين على كل أعضائه، فأي حساب بيدفع مغطّى", ms)
+    if owner2fa is None:
+        return result(2, "push_accounts_two_factor", ACCOUNT_RULES[1][2], UNKNOWN,
+                      "الحساب المالك هو اللي بيقدر يدفع، لكن حالة العاملين عليه مش مقروءة بالتوكن ده "
+                      "(محتاجة صلاحية read:user): نفّذ gh api user --jq .two_factor_authentication بنفسك", ms)
     if not owner2fa:
         return result(2, "push_accounts_two_factor", ACCOUNT_RULES[1][2], BROKEN,
                       "الحساب المالك بلا عامل تاني، وهو نفسه بيقدر يدفع", ms)
