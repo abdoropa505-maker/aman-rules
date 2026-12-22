@@ -18,11 +18,11 @@ Every rule here has a **failure it prevents**, a **measurement**, and **one comm
 
 | Family | Verified | Broken | Not measurable |
 |---|---|---|---|
-| Code | 4 | 3 | 3 |
+| Code | 4 | 2 | 4 |
 | Account | 0 | 0 | 2 |
 | Secrets | 1 | 0 | 2 |
 | Record and witness | 1 | 0 | 0 |
-| **Total** | **6** | **3** | **7** |
+| **Total** | **6** | **2** | **8** |
 
 What is broken is written here instead of hidden: the repository has one host (no second host yet), its commits are not signed (there is no signing key on the machine that wrote it), and two workflows still name their actions by tag instead of a commit SHA. The record-and-witness rule no longer waits on a human review inside the repository: its witness is a number the tool shows and does not judge, so the record and the guarantee carry that verdict.
 
