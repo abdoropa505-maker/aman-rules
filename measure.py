@@ -532,6 +532,15 @@ def collect_facts(root, git=None, history_cap=HISTORY_CAP_BYTES):
         if len(parts) >= 2 and (parts[0], parts[1]) not in [(r[0], r[1]) for r in remotes]:
             remotes.append((parts[0], parts[1]))
     facts["remotes"] = remotes
+    # MIRRORS: سطر لكل مرآة معلنة (رابط)، و# = تعليق. الملف بيعلن المرآة، مش بيتحقق منها.
+    mirrors = []
+    mirror_path = os.path.join(root, "MIRRORS")
+    if os.path.exists(mirror_path):
+        for line in read_text(mirror_path).splitlines():
+            s_line = line.split("#")[0].strip()
+            if s_line and s_line not in mirrors:
+                mirrors.append(s_line)
+    facts["mirrors"] = mirrors
 
     facts["commits_total"] = 0
     facts["commits_signed"] = 0
@@ -758,18 +767,26 @@ def result(rid, key, title, verdict, reason, metrics):
 
 def check_multiplicity(f):
     remotes = f["remotes"]
-    hosts = sorted({host_of(u) for _, u in remotes if host_of(u)})
+    mirror_urls = f.get("mirrors") or []
+    remote_hosts = {host_of(u) for _, u in remotes if host_of(u)}
+    mirror_hosts = {host_of(u) for u in mirror_urls if host_of(u)}
+    hosts = sorted(remote_hosts | mirror_hosts)
     ms = [
         metric("remotes", len(remotes), "عدد", "git remote -v"),
-        metric("remote_hosts", len(hosts), "عدد", "git remote add mirror <url>",
-               note=", ".join(hosts) if hosts else "مفيش"),
+        metric("remote_hosts", len(remote_hosts), "عدد", "git remote add mirror <url>",
+               note=", ".join(sorted(remote_hosts)) if remote_hosts else "مفيش"),
+        metric("declared_mirrors", len(mirror_urls), "عدد",
+               "اكتب رابط المرآة في ملف MIRRORS، سطر لكل مرآة",
+               note=", ".join(sorted(mirror_hosts)) if mirror_hosts else "مفيش"),
     ]
     if not f["is_git"]:
         return result(1, "multiplicity", RULES[0][2], UNKNOWN,
                       "المشروع مش مستودع git، فمفيش نسخ تتقاس", ms)
     if len(hosts) >= 2:
+        from_mirrors = sorted(mirror_hosts - remote_hosts)
+        extra = (f"؛ المرآة معلنة في MIRRORS ({'، '.join(from_mirrors)})" if from_mirrors else "")
         return result(1, "multiplicity", RULES[0][2], VERIFIED,
-                      f"نسختين على مستضيفين مستقلين ({'، '.join(hosts)})", ms)
+                      f"نسختين على مستضيفين مستقلين ({'، '.join(hosts)}){extra}", ms)
     return result(1, "multiplicity", RULES[0][2], BROKEN,
                   "نسخة واحدة على مستضيف واحد: عطل عنده = فقدان الشغل. "
                   "التعدد المقاس هو استقلال المستضيفين، مش عدد الـremotes على نفس المستضيف", ms)

@@ -18,15 +18,13 @@ Every rule here has a **failure it prevents**, a **measurement**, and **one comm
 
 | Family | Verified | Broken | Not measurable |
 |---|---|---|---|
-| Code | 5 | 2 | 3 |
+| Code | 6 | 1 | 3 |
 | Account | 0 | 0 | 2 |
 | Secrets | 1 | 0 | 2 |
 | Record and witness | 1 | 0 | 0 |
-| **Total** | **7** | **2** | **7** |
+| **Total** | **8** | **1** | **7** |
 
-What is broken is written here instead of hidden: the repository has one host (no second host yet), its commits are not signed (there is no signing key on the machine that wrote it), and two workflows still name their actions by tag instead of a commit SHA. The record-and-witness rule no longer waits on a human review inside the repository: its witness is a number the tool shows and does not judge, so the record and the guarantee carry that verdict.
-
-What is broken is written here instead of hidden: the repository has one host (no second host yet) and its commits are not signed (there is no signing key on the machine that wrote it). Both are real, and both are the next thing to fix. The record-and-witness rule reads "not measurable" because the human review of a change happens at the host, which the tool cannot read from inside the repository.
+What is broken is written here instead of hidden: the commits made before this repository had a signing key are still unsigned, so the signing rule stays broken until the signed ones outnumber them. The second host is declared in `MIRRORS` and kept current by a scheduled mirror to GitLab; the tool counts the declared host, and it does not check that the mirror is current. The record-and-witness rule no longer waits on a human review inside the repository: its witness is a number the tool shows and does not judge, so the record and the guarantee carry that verdict.
 
 **What the tool does not measure:** the quality of content, the strength of a password, and human review. That is deliberate: a number that cannot be measured is reported as **not measurable**, with the command that checks it by hand.
 
