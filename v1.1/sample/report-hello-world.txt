@@ -1,0 +1,196 @@
+قواعد الأمان — octocat/Hello-World@7fd1a60
+measure.py 1.2.0
+
+== قواعد الكود
+  #  القاعدة                                          الحكم
+  1  التعدد من أول يوم                                اتكسرت
+  2  الإسناد المتصل                                   اتكسرت
+  3  العرض والمشافهة (التحقق بالتشغيل)                مش قابلة للقياس
+  4  النسخة المرجعية الواحدة                          مش قابلة للقياس
+  5  الأصل محفوظ                                      اتحققت
+  6  الإجازة                                          مش قابلة للقياس
+  8  درجة سلسلة التوريد                               مش قابلة للقياس
+  9  حزمة ASVS مصغّرة: المدخلات والصلاحيات والتسجيل   مش قابلة للقياس
+  10  الوكيل مش مسموح له بكل حاجة                     مش قابلة للقياس
+  11  النسخة اللي ما اتجرّبتش مش نسخة                 مش قابلة للقياس
+  الإجمالي: اتحققت 1 · اتكسرت 2 · مش قابلة للقياس 7
+
+== قواعد الحساب
+  #  القاعدة                                      الحكم
+  1  الحساب اللي شايل الشغل عليه عاملين           مش قابلة للقياس
+  2  كل حساب يقدر يدفع على المستودع عليه عاملين   مش قابلة للقياس
+  الإجمالي: اتحققت 0 · اتكسرت 0 · مش قابلة للقياس 2
+
+== قواعد الأسرار
+  #  القاعدة                                         الحكم
+  1  مفيش سر في تاريخ الكوميتات                      اتحققت
+  2  مفيش إيميل شخصي كمؤلف في مستودع علني            مش قابلة للقياس
+  3  السر بيتلغي من الخدمة قبل ما يتشال من التاريخ   مش قابلة للقياس
+  الإجمالي: اتحققت 1 · اتكسرت 0 · مش قابلة للقياس 2
+
+الإجمالي الكلي: اتحققت 2 · اتكسرت 2 · مش قابلة للقياس 11
+
+التفاصيل وأمر الإصلاح لكل رقم
+--- قواعد الكود
+1) التعدد من أول يوم — اتكسرت
+   السبب: نسخة واحدة على مستضيف واحد: عطل عنده = فقدان النص. التعدد المقاس هو استقلال المستضيفين، مش عدد الـremotes على نفس المستضيف
+   remotes = 1 عدد
+      → git remote -v
+   remote_hosts = 1 عدد (github.com)
+      → git remote add mirror <url>
+2) الإسناد المتصل — اتكسرت
+   السبب: 3 من 3 كوميت بلا توقيع
+   commits = 3 عدد
+      → git log --oneline | wc -l
+   commits_signed = 0 عدد
+      → git config commit.gpgsign true && git config user.signingkey <KEY>
+   signed_ratio = 0.0 ٪
+      → git log --show-signature -5
+   authors = 3 عدد
+      → git shortlog -sne
+   unattributed_commits = 0 عدد
+      → git log --format='%h %ae'
+3) العرض والمشافهة (التحقق بالتشغيل) — مش قابلة للقياس
+   السبب: مفيش كود مصدري يتقاس
+   test_files = 0 عدد
+      → python3 -m unittest discover -s tests -v
+   test_lines = 0 سطر
+      → python3 -m unittest discover -s tests -v
+   source_lines = 0 سطر
+      → git ls-files '*.py' | xargs wc -l
+   ci_runs_tests = 0 0/1
+      → أضف خطوة تشغيل الاختبارات في .github/workflows
+   tests_import_repo_code = 0 0/1
+      → خلّي الاختبار ينادي الوحدة الحقيقية مش نسخة مزيّفة
+   python_share_pct = 0.0 ٪
+      → الفحص ده بيقرا بايثون بس؛ لمشروع بلغة تانية محتاج فحص خاص بيها
+4) النسخة المرجعية الواحدة — مش قابلة للقياس
+   السبب: مفيش اعتماديات ولا وسوم: مفيش نسخة مرجعية تتقاس
+   lockfiles = 0 عدد
+      → pip freeze > requirements.txt  |  npm install --package-lock-only
+   dependencies = 0 عدد
+      → أضف ملف اعتماديات مثبّت
+   exact_pins = 0 عدد
+      → بدّل >= و^ و~ بـ ==
+   exact_ratio = 0.0 ٪
+      → pip-compile --generate-hashes  |  npm ci
+   tags = 0 عدد
+      → git tag -a v1.0.0 -m 'v1.0.0' && git push --tags
+   latest_tag = — نص
+      → git describe --tags --abbrev=0
+5) الأصل محفوظ — اتحققت
+   السبب: مفيش ملفات ثنائية محفوظة في المستودع، فمفيش أصل بيتغير تحت رجلينا
+   binaries = 0 عدد
+      → git ls-files | xargs file | grep -i binary
+   binaries_without_hash = 0 عدد
+      → sha256sum <file> >> SHA256SUMS
+   checksum_files = 0 عدد
+      → sha256sum -c SHA256SUMS
+6) الإجازة — مش قابلة للقياس
+   السبب: حماية الفرع مش مقروءة من غير API المستضيف؛ شغّل --online أو نفّذ أمر الفحص
+   codeowners = 0 0/1
+      → mkdir -p .github && echo '* @owner' > .github/CODEOWNERS
+   signed_tags = 0 عدد
+      → git tag -s v1.0.0 -m 'v1.0.0'
+   tags = 0 عدد
+      → git tag --list
+   branch_protection = غير معروف 0/1
+      → gh api -X PUT repos/:owner/:repo/branches/main/protection
+   release_workflow = 0 0/1
+      → أضف .github/workflows/release.yml يشتغل على الوسوم بس
+8) درجة سلسلة التوريد — مش قابلة للقياس
+   السبب: درجة سلسلة التوريد مش مقروءة من غير --online، والأوامر المثبتة سليمة
+   workflows = 0 عدد
+      → ls .github/workflows
+   unpinned_actions = 0 عدد
+      → ثبّت كل uses: على SHA كامل: uses: owner/action@<40-hex> # vX
+   scorecard_score = غير معروف /١٠
+      → https://api.securityscorecards.dev/projects/github.com/<owner>/<repo>
+   scorecard_pinned_dependencies = غير معروف /١٠
+      → شغّل --online أو نفّذ scorecard --local . --checks Pinned-Dependencies
+   scorecard_branch_protection = غير معروف /١٠
+      → شغّل --online أو نفّذ scorecard --local . --checks Branch-Protection
+9) حزمة ASVS مصغّرة: المدخلات والصلاحيات والتسجيل — مش قابلة للقياس
+   السبب: مفيش كود مصدري يتفحص
+   injection_sinks = 0 عدد
+      → شيل shell=True وeval/exec وpickle، وابنِ SQL بباراميترز مش f-string
+   workflows_without_permissions = 0 عدد
+      → حط permissions: contents: read في أول كل workflow (أقل امتياز)
+   secret_logging_hits = 0 عدد
+      → امسح كلمة السر/التوكن من أي سطر طباعة أو لوج (CWE-532)
+   cwe_patterns_checked = 12 عدد
+      → زوّد الأنماط اللي بتفحصها القائمة في measure.py
+   cwe_allowlisted = 0 عدد
+      → راجع .cwe-allow: كل استثناء مكتوب بالاسم والمسار
+   source_files_scanned = 0 عدد
+      → git ls-files | wc -l
+10) الوكيل مش مسموح له بكل حاجة — مش قابلة للقياس
+   السبب: مفيش AGENT.md ومفيش أمر عالي الأثر في الكود: مفيش سطح وكيل يتقاس
+   agent_actions_declared = 0 عدد
+      → اكتب جدول في AGENT.md: | الفعل | أثر عالي | موافقة | سجل |
+   high_impact_actions = 0 عدد
+      → علّم الأفعال عالية الأثر بـ نعم في AGENT.md
+   high_impact_without_approval = 0 عدد
+      → كل فعل عالي الأثر لازم موافقة مطلوبة، مش موافقة اختيارية
+   high_impact_without_log = 0 عدد
+      → كل فعل عالي الأثر لازم سجل: مسار ملف أو سطر في سجل المنصة
+   ungated_high_impact = 0 عدد
+      → كل أمر عالي الأثر في الكود يتسجل في AGENT.md أو يتشال
+11) النسخة اللي ما اتجرّبتش مش نسخة — مش قابلة للقياس
+   السبب: مفيش RESTORE.log: الاسترجاع ما اتجربش ولا مرة
+   restore_log_entries = 0 عدد
+      → python3 measure.py . --restore-test
+   last_restore_age_days = غير معروف يوم
+      → python3 measure.py . --restore-test
+   last_restore_result = غير معروف نص
+      → python3 measure.py . --restore-test
+   offsite_restore = 0 0/1
+      → خد النسخة من مستضيف تاني (rule 1) واسترجع منها
+--- قواعد الحساب
+1) الحساب اللي شايل الشغل عليه عاملين — مش قابلة للقياس
+   السبب: حالة العاملين على الحساب مش مقروءة من غير API المستضيف: شغّل --online بـGITHUB_TOKEN أو نفّذ الأمر بنفسك
+   two_factor = غير معروف 0/1
+      → gh api user --jq .two_factor_authentication  |  Settings ← Password and authentication ← Enable 2FA
+2) كل حساب يقدر يدفع على المستودع عليه عاملين — مش قابلة للقياس
+   السبب: قائمة الحسابات اللي بتدفع وحالة العاملين بتاعتها مش مقروءة من غير API المستضيف: شغّل --online
+   push_accounts = غير معروف عدد
+      → gh api repos/:owner/:repo/collaborators?affiliation=direct --jq '.[].login'
+   org_requires_two_factor = غير معروف 0/1
+      → gh api orgs/:org --jq .two_factor_requirement_enabled
+   owner_two_factor = غير معروف 0/1
+      → gh api user --jq .two_factor_authentication
+--- قواعد الأسرار
+1) مفيش سر في تاريخ الكوميتات — اتحققت
+   السبب: صفر سر في 4 كوميت، ومفيش قيم نموذج
+   secrets_found = 0 عدد
+      → ألغِ المفتاح من الخدمة الأول، وبعدها git filter-repo --invert-paths --path <الملف>
+   commits_scanned = 4 عدد
+      → git log -p --all --no-color
+   secrets_in_test_paths = 0 عدد
+      → مفتاح تحت tests/ أو certs/ بيتحسب سر برضه: الأداة مابتفرّقش مفتاح اختبار عن مفتاح شغل
+   placeholders_ignored = 0 عدد
+      → قيم متسلسلة أو فيها example/dummy: بتتحسب نموذج مش سر
+   history_truncated = 0 0/1
+      → ارفع السقف: python3 measure.py <path> --history-cap 200000000
+   secrets_in_worktree = 0 عدد
+      → شيل المفتاح من الملف الحالي، وحطه في متغير بيئة أو في الخزنة
+   secrets_allowlisted = 0 عدد
+      → راجع .secrets-allow: كل استثناء مكتوب بالاسم والمسار
+   worktree_files_scanned = 1 عدد
+      → git ls-files | wc -l
+   worktree_placeholders_ignored = 0 عدد
+      → قيم متسلسلة أو فيها example/dummy في الشغل الحالي: نموذج مش سر
+2) مفيش إيميل شخصي كمؤلف في مستودع علني — مش قابلة للقياس
+   السبب: ظهور المستودع (علني/خاص) مش مقروء من غير API المستضيف: شغّل --online
+   author_emails = 3 عدد
+      → git log --format=%ae | sort -u
+   personal_author_emails = 3 عدد
+      → git config user.email "<id>+<user>@users.noreply.github.com"
+   repo_visibility = غير معروف نص
+      → gh api repos/:owner/:repo --jq .private
+3) السر بيتلغي من الخدمة قبل ما يتشال من التاريخ — مش قابلة للقياس
+   السبب: مفيش سجل حوادث (SECURITY-INCIDENTS.md)، فمفيش دليل إن السر بيتلغي قبل إزالة التاريخ
+   incidents = 0 عدد
+      → أنشئ SECURITY-INCIDENTS.md وفيه سطر «- أُلغي من الخدمة: <تاريخ>» لكل حادثة
+   incidents_without_revocation = غير معروف عدد
+      → لا ينطبق قبل وجود السجل
