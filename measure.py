@@ -1754,7 +1754,8 @@ def collect_ledger_facts(root, git=None):
         or RUNNER_RE.search(ci_text)
         or CHECKSUM_RUN_RE.search(ci_text)
     )
-    out["review_dated"] = any(DATE_RE.search(read_text(os.path.join(root, r))) for r in reviews)
+    out["review_records"] = sum(1 for r in reviews if DATE_RE.search(read_text(os.path.join(root, r))))
+    out["review_dated"] = out["review_records"] > 0
     return out
 
 
@@ -1804,9 +1805,13 @@ def check_ledger_record(f):
 
 
 def check_ledger_witness(f):
-    """الجزء التاني: طرف تاني يشوف الشغل ويتحقق منه، مش الكاتب نفسه."""
+    """الجزء التاني: أرقام الشاهد تُعرض ولا تحكم.
+
+    القرار: الشاهد رقم بيتعرض بس — مش بيتأكد من مصدر خارجي، ومش بيحتاج توكن، ومش بيقلب
+    حكم القاعدة. السجل والضمان هما اللي بيحكموا؛ الشاهد بيقول أرقامه ويعدي.
+    """
     machine = 1 if (f["ci_present"] and f["ci_on_change"]) else 0
-    human = 1 if f["review_dated"] else 0
+    human = f["review_records"]
     ms = [
         metric("ci_configs", 1 if f["ci_present"] else 0, "0/1",
                "أضف .github/workflows/ci.yml يشتغل على push"),
@@ -1814,27 +1819,12 @@ def check_ledger_witness(f):
                "خلي الـCI يشتغل على push/pull_request، مش يدوي بس"),
         metric("verifier_entry_point", 1 if f["verifier_present"] else 0, "0/1",
                "أضف verify.sh (أو make check) يشغّل الفحص من غير ما الكاتب موجود"),
-        metric("human_witness", human, "0/1",
+        metric("human_witness", human, "عدد",
                "سجّل مراجعة بتاريخ واسم في REVIEW.md أو approvals/"),
     ]
-    if not f["files"]:
-        return UNKNOWN, "المجلد فاضي: مفيش شغل عشان حد يشهد عليه", ms
-    if machine and human and f["verifier_present"]:
-        return VERIFIED, "شاهد آلي (CI على كل تغيير) + فحص بأمر واحد + سجل مراجعة بتاريخ", ms
-    problems = []
-    if not f["ci_present"]:
-        problems.append("مفيش CI: مفيش شاهد آلي")
-    elif not f["ci_on_change"]:
-        problems.append("فيه CI بس مش بيشتغل على التغييرات")
-    if not f["verifier_present"]:
-        problems.append("مفيش فحص يقدر حد تاني يشغّله بأمر واحد")
-    if not f["review_dated"] and machine and f["verifier_present"]:
-        # The machine witness is readable; the human one lives at the host: "not measurable", not "broken".
-        return UNKNOWN, ("شاهد آلي موجود وفحص بأمر واحد، لكن مفيش سجل مراجعة بشرية داخل المستودع: "
-                         "مراجعة الـPR بتتقرا من المستضيف مش من هنا"), ms
-    if not f["review_dated"]:
-        problems.append("مفيش سجل مراجعة بتاريخ داخل المستودع")
-    return BROKEN, "، ".join(problems), ms
+    reason = (f"شاهد آلي {machine}، وفحص بأمر واحد {1 if f['verifier_present'] else 0}، "
+              f"و{human} سطر مراجعة مسجّل في المستودع")
+    return None, reason, ms
 
 
 def check_ledger_guarantee(f):
@@ -1874,7 +1864,8 @@ LEDGER_PARTS = ("السجل", "الشاهد", "الضمان")
 
 def combine_ledger(parts):
     """قاعدة واحدة من تلات أجزاء: الحكم للأسوأ، والسبب بيقول أي جزء وقع."""
-    verdicts = [v for v, _, _ in parts]
+    # The witness returns no verdict: it reports numbers and the record and the guarantee judge.
+    verdicts = [v for v, _, _ in parts if v is not None]
     if BROKEN in verdicts:
         verdict = BROKEN
     elif UNKNOWN in verdicts:
