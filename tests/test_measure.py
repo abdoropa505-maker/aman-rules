@@ -148,21 +148,29 @@ class TestFacts(unittest.TestCase):
         hosts = sorted({measure.host_of(u) for _, u in facts["remotes"]})
         self.assertEqual(hosts, ["github.com", "gitlab.com"])
 
-    def test_mirrors_file_names_a_second_host(self):
+    def test_multiplicity_unknown_without_mirror_option(self):
         self.fx.init_git()
         write(self.fx.root, "a.py", "print(1)\n")
-        write(self.fx.root, "MIRRORS", "# مرآة جيت لاب\nhttps://gitlab.com/owner/repo.git\n\n")
         self.fx.commit()
         facts = measure.collect_facts(self.fx.root)
-        self.assertEqual(facts["mirrors"], ["https://gitlab.com/owner/repo.git"])
+        self.assertEqual(measure.check_multiplicity(facts)["verdict"], measure.UNKNOWN)
+
+    def test_multiplicity_verified_with_mirror_option(self):
+        self.fx.init_git()
+        write(self.fx.root, "a.py", "print(1)\n")
+        self.fx.commit()
+        facts = measure.collect_facts(self.fx.root)
+        facts["mirrors"] = ["https://gitlab.com/owner/repo.git"]
+        facts["mirrors_given"] = True
         self.assertEqual(measure.check_multiplicity(facts)["verdict"], measure.VERIFIED)
 
-    def test_mirrors_file_on_same_host_does_not_count(self):
+    def test_multiplicity_broken_when_mirror_is_same_host(self):
         self.fx.init_git()
         write(self.fx.root, "a.py", "print(1)\n")
         self.fx.commit()
-        write(self.fx.root, "MIRRORS", "https://github.com/other/repo.git\n")
         facts = measure.collect_facts(self.fx.root)
+        facts["mirrors"] = ["https://github.com/other/repo.git"]
+        facts["mirrors_given"] = True
         self.assertEqual(measure.check_multiplicity(facts)["verdict"], measure.BROKEN)
 
     def test_tags_and_latest(self):

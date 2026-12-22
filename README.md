@@ -18,13 +18,13 @@ Every rule here has a **failure it prevents**, a **measurement**, and **one comm
 
 | Family | Verified | Broken | Not measurable |
 |---|---|---|---|
-| Code | 6 | 1 | 3 |
+| Code | 5 | 1 | 4 |
 | Account | 0 | 0 | 2 |
 | Secrets | 1 | 0 | 2 |
 | Record and witness | 1 | 0 | 0 |
-| **Total** | **8** | **1** | **7** |
+| **Total** | **7** | **1** | **8** |
 
-What is broken is written here instead of hidden: the commits made before this repository had a signing key are still unsigned, so the signing rule stays broken until the signed ones outnumber them. The second host is declared in `MIRRORS` and kept current by a scheduled mirror to GitLab; the tool counts the declared host, and it does not check that the mirror is current. The record-and-witness rule no longer waits on a human review inside the repository: its witness is a number the tool shows and does not judge, so the record and the guarantee carry that verdict.
+What is broken is written here instead of hidden: the commits made before this repository had a signing key are still unsigned, so the signing rule stays broken until the signed ones outnumber them. The mirror rule is not measurable from inside the repository: a clone sees one host, so the second host is passed at run time with `--mirrors=<host>` and nothing about it is written into the repository. The record-and-witness rule no longer waits on a human review inside the repository: its witness is a number the tool shows and does not judge, so the record and the guarantee carry that verdict.
 
 **What the tool does not measure:** the quality of content, the strength of a password, and human review. That is deliberate: a number that cannot be measured is reported as **not measurable**, with the command that checks it by hand.
 
