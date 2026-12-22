@@ -150,7 +150,7 @@ What is broken is written here instead of hidden: the repository has one host (n
 
 ## License
 
-MIT, full text in `LICENSE`: anyone may use, change and redistribute, on condition of keeping the copyright notice.
+Two licenses, by file type. The code (`measure.py`, `run.sh`, `tests/`, `.github/workflows/`) is **Apache-2.0**, full text in `LICENSE`. The rules and their text (`README*.md`, `RULES*.md`, `AGENT.md`, `CHANGELOG.md`, `sample/`, `v1.1/`, `lab/`) are **CC BY 4.0**, full text in `LICENSE-CC-BY-4.0`: use, change and redistribute them with credit to Abdelrahman Rabaa.
 
 ## Notes on the two-factor rules
 

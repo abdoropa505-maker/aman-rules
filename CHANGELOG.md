@@ -9,3 +9,9 @@
 - Tests for the tool, and a real sample against two public repositories pinned to a commit.
 - CI runs the tests on three Python versions, then measures the repository, then runs the sample.
 - MIT license.
+
+## Unreleased
+
+- License split: the code is Apache-2.0 (`LICENSE`), the rules and their text are CC BY 4.0 (`LICENSE-CC-BY-4.0`).
+- The record-and-witness rule reports its witness as numbers and no longer decides on it; the record and the guarantee carry that verdict.
+- The workflow runs the v1.1 checks from the repository root, with read-only permissions and both actions pinned to their release commits.
