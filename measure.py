@@ -532,15 +532,9 @@ def collect_facts(root, git=None, history_cap=HISTORY_CAP_BYTES):
         if len(parts) >= 2 and (parts[0], parts[1]) not in [(r[0], r[1]) for r in remotes]:
             remotes.append((parts[0], parts[1]))
     facts["remotes"] = remotes
-    # MIRRORS: سطر لكل مرآة معلنة (رابط)، و# = تعليق. الملف بيعلن المرآة، مش بيتحقق منها.
-    mirrors = []
-    mirror_path = os.path.join(root, "MIRRORS")
-    if os.path.exists(mirror_path):
-        for line in read_text(mirror_path).splitlines():
-            s_line = line.split("#")[0].strip()
-            if s_line and s_line not in mirrors:
-                mirrors.append(s_line)
-    facts["mirrors"] = mirrors
+    # المرايا بتيجي من إعداد بيتقرا وقت التشغيل (--mirrors)، مش من ملف في المستودع.
+    facts["mirrors"] = []
+    facts["mirrors_given"] = False
 
     facts["commits_total"] = 0
     facts["commits_signed"] = 0
@@ -776,7 +770,7 @@ def check_multiplicity(f):
         metric("remote_hosts", len(remote_hosts), "عدد", "git remote add mirror <url>",
                note=", ".join(sorted(remote_hosts)) if remote_hosts else "مفيش"),
         metric("declared_mirrors", len(mirror_urls), "عدد",
-               "اكتب رابط المرآة في ملف MIRRORS، سطر لكل مرآة",
+               "مرّر --mirrors=<host> وقت التشغيل",
                note=", ".join(sorted(mirror_hosts)) if mirror_hosts else "مفيش"),
     ]
     if not f["is_git"]:
@@ -784,11 +778,15 @@ def check_multiplicity(f):
                       "المشروع مش مستودع git، فمفيش نسخ تتقاس", ms)
     if len(hosts) >= 2:
         from_mirrors = sorted(mirror_hosts - remote_hosts)
-        extra = (f"؛ المرآة معلنة في MIRRORS ({'، '.join(from_mirrors)})" if from_mirrors else "")
+        extra = (f"؛ المرآة جاية من الإعداد ({'، '.join(from_mirrors)})" if from_mirrors else "")
         return result(1, "multiplicity", RULES[0][2], VERIFIED,
                       f"نسختين على مستضيفين مستقلين ({'، '.join(hosts)}){extra}", ms)
+    if not f.get("mirrors_given"):
+        return result(1, "multiplicity", RULES[0][2], UNKNOWN,
+                      "المستودع شايف مستضيف واحد من الـremotes. لو ليه مرآة على مستضيف تاني، "
+                      "مرّرها بالإعداد (--mirrors=<host>) وقت التشغيل؛ من غيرها الأداة مش بتدّعي إن مفيش مرآة", ms)
     return result(1, "multiplicity", RULES[0][2], BROKEN,
-                  "نسخة واحدة على مستضيف واحد: عطل عنده = فقدان الشغل. "
+                  "المرآة اللي في الإعداد على نفس المستضيف: مش استقلال. "
                   "التعدد المقاس هو استقلال المستضيفين، مش عدد الـremotes على نفس المستضيف", ms)
 
 
@@ -2023,6 +2021,9 @@ def main(argv=None):
                     help="قاعدة واحدة بمفتاحها (multiplicity، supply_chain، asvs_pack، agent، restore…)، وتتكرر")
     ap.add_argument("--restore-test", action="store_true",
                     help="استرجاع حقيقي من الـremote على آخر وسم، وبيتسجل في RESTORE.log")
+    ap.add_argument("--mirrors", action="append", metavar="HOST",
+                    help="مستضيف مرآة تانية (أو رابطها)، بيتكرر. من غير الخيار ده القاعدة ١ بتطلع "
+                         "«مش قابلة للقياس» لما المستودع شايف مستضيف واحد، مش «مكسورة»")
     args = ap.parse_args(argv)
 
     root = args.path
@@ -2042,6 +2043,15 @@ def main(argv=None):
         return run_restore_test(root)
 
     facts = collect_facts(root, history_cap=args.history_cap)
+    if args.mirrors:
+        given = []
+        for m in args.mirrors:
+            m = m.strip()
+            if not m:
+                continue
+            given.append(m if "://" in m or m.startswith("git@") else "https://" + m)
+        facts["mirrors"] = given
+        facts["mirrors_given"] = bool(given)
     online = None
     scorecard = None
     if args.online:

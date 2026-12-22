@@ -22,9 +22,9 @@ They come from the failure modes that lose or corrupt a repository: one copy, un
 
 **Why.** One host is one point of failure: a locked account, a billing lapse or a deletion ends the work. Independence means a different host (GitHub and GitLab, for example), not a second remote on the same host, because a blocked account takes both with it.
 
-**How it is measured.** `remotes`, `remote_hosts`, and `declared_mirrors` read from the `MIRRORS` file at the repository root, one URL per line. Verified when the distinct hosts across remotes and declared mirrors is 2 or more.
+**How it is measured.** `remotes`, `remote_hosts`, and `declared_mirrors`, the last taken from the `--mirrors=<host>` option passed at run time. Verified when the distinct hosts across remotes and declared mirrors is 2 or more. With no mirror passed and one host visible, the verdict is **not measurable**, not broken: the tool does not claim there is no mirror.
 
-**Limit.** The count is of configured hosts and declared mirrors. A declared mirror is a claim in the repository: it does not prove the mirror is current, or that you can still sign in to it.
+**Limit.** The count is of configured hosts and the mirrors named at run time. A named mirror is an input to the measurement, not a fact the tool checked: it does not prove the mirror is current, or that you can still sign in to it.
 
 **When it does not apply.** A throwaway project a few hours old, or a repository that must not leave one host. Then the honest verdict is "not applied", not a second remote added to make the number green.
 
