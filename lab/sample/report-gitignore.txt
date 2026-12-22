@@ -1,0 +1,39 @@
+القاعدة السابعة — github/gitignore@2dd7806
+measure.py 1.0.0
+
+  #  القاعدة                            الحكم
+  7  السجل المكتوب والشاهد (٢:٢٨٢–٢٨٣)  اتكسرت
+
+الإجمالي: اتحققت 0 · اتكسرت 1 · مش قابلة للقياس 0
+
+التفاصيل وأمر الإصلاح لكل رقم
+7) السجل المكتوب والشاهد (٢:٢٨٢–٢٨٣) — اتكسرت
+   السبب: السجل: 4427 عملية مكتوبة في سلسلة واحدة ملحقة فقط، و98.3٪ منها بتقول ايه اللي اتغير | الشاهد: مفيش فحص يقدر حد تاني يشغّله بأمر واحد، مفيش سجل مراجعة بتاريخ داخل المستودع | الرهن: مفيش أصول ثنائية محفوظة، فمفيش حاجة محتاجة رهن
+   recorded_entries = 4427 عدد
+      → git log --oneline | wc -l
+   unrecorded_changes = 0 عدد
+      → git add -A && git commit -m '<ايه اللي اتغير وليه>'
+   chain_append_only = 1 0/1
+      → متعملش rebase ولا amend على فرع مشترك: ادفع كوميت جديد بدل تعديل القديم
+   message_quality_ratio = 98.3 ٪
+      → اكتب في سطر الكوميت ايه اللي اتغير، مش 'update'
+   register_coverage = 0.0 ٪ (مفيش دفتر: في مستودع git السجل هو الكوميتات)
+      → اكتب دفتر فهرس (INDEX.md) فيه كل ملف بالاسم والتاريخ
+   ci_configs = 1 0/1
+      → أضف .github/workflows/ci.yml يشتغل على push
+   machine_witness = 1 0/1
+      → خلي الـCI يشتغل على push/pull_request، مش يدوي بس
+   verifier_entry_point = 0 0/1
+      → أضف verify.sh (أو make check) يشغّل الفحص من غير ما الكاتب موجود
+   human_witness = 0 0/1
+      → سجّل مراجعة بتاريخ واسم في REVIEW.md أو approvals/
+   binaries = 0 عدد
+      → git ls-files | xargs file | grep -i binary
+   binaries_without_hash = 0 عدد
+      → sha256sum <file> >> SHA256SUMS
+   checksum_files = 0 عدد
+      → sha256sum -c SHA256SUMS
+   checksums_verify_now = 0 0/1
+      → sha256sum -c SHA256SUMS
+   checksums_enforced = 0 0/1
+      → خلي الـCI أو verify.sh يشغّل sha256sum -c SHA256SUMS
