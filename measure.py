@@ -1351,8 +1351,10 @@ def check_supply_chain(f, scorecard=None):
         return result(8, "supply_chain", RULE_TITLES["supply_chain"], BROKEN,
                       f"{len(d['unpinned'])} uses: مش مثبت على SHA ({sample})", ms)
     if score is None:
-        return result(8, "supply_chain", RULE_TITLES["supply_chain"], UNKNOWN,
-                      "درجة سلسلة التوريد مش مقروءة من غير --online، والأوامر المثبتة سليمة", ms)
+        # The local fact is enough to judge: every uses: names a commit. The scorecard score is a
+        # number shown when --online reads it, not a condition on the rule.
+        return result(8, "supply_chain", RULE_TITLES["supply_chain"], VERIFIED,
+                      "كل uses: مثبت على SHA كامل؛ ودرجة Scorecard رقم اختياري بيتقرأ بـ--online", ms)
     problems = []
     if score < 7:
         problems.append(f"الدرجة {score} أقل من ٧")

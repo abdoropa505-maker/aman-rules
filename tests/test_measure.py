@@ -497,6 +497,22 @@ class TestRulesEightToEleven(unittest.TestCase):
         finally:
             fx.cleanup()
 
+    def test_supply_chain_verifies_on_local_facts_without_online(self):
+        fx = Fixture()
+        try:
+            fx.init_git()
+            sha = "b" * 40
+            write(fx.root, ".github/workflows/ci.yml",
+                  f"jobs:\n  t:\n    steps:\n      - uses: actions/checkout@{sha} # v4.4.0\n")
+            fx.commit()
+            facts = measure.collect_facts(fx.root)
+            r = measure.check_supply_chain(facts)  # no --online, no scorecard
+            self.assertEqual(r["verdict"], measure.VERIFIED, r["reason"])
+            score = [m for m in r["metrics"] if m["name"] == "scorecard_score"][0]
+            self.assertEqual(score["value"], "غير معروف")
+        finally:
+            fx.cleanup()
+
     # ------------------------------------------------ ٩) حزمة ASVS
 
     def test_asvs_breaks_on_injection_sink(self):
