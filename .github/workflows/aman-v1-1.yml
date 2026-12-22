@@ -11,6 +11,9 @@ on:
       - 'v1.1/**'
       - '.github/workflows/aman-v1-1.yml'
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
