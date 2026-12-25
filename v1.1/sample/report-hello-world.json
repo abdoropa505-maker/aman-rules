@@ -588,6 +588,113 @@
         "verified": 1
       },
       "title": "قواعد الأسرار"
+    },
+    {
+      "id": "ledger",
+      "rules": [
+        {
+          "id": 7,
+          "key": "ledger",
+          "metrics": [
+            {
+              "fix": "git log --oneline | wc -l",
+              "name": "recorded_entries",
+              "unit": "عدد",
+              "value": 3
+            },
+            {
+              "fix": "git add -A && git commit -m '<ايه اللي اتغير وليه>'",
+              "name": "unrecorded_changes",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "متعملش rebase ولا amend على فرع مشترك: ادفع كوميت جديد بدل تعديل القديم",
+              "name": "chain_append_only",
+              "unit": "0/1",
+              "value": 1
+            },
+            {
+              "fix": "اكتب في سطر الكوميت ايه اللي اتغير، مش 'update'",
+              "name": "message_quality_ratio",
+              "unit": "٪",
+              "value": 66.7
+            },
+            {
+              "fix": "اكتب دفتر فهرس (INDEX.md) فيه كل ملف بالاسم والتاريخ",
+              "name": "register_coverage",
+              "note": "مفيش دفتر: في مستودع git السجل هو الكوميتات",
+              "unit": "٪",
+              "value": 0.0
+            },
+            {
+              "fix": "أضف .github/workflows/ci.yml يشتغل على push",
+              "name": "ci_configs",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "خلي الـCI يشتغل على push/pull_request، مش يدوي بس",
+              "name": "machine_witness",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "أضف verify.sh (أو make check) يشغّل الفحص من غير ما الكاتب موجود",
+              "name": "verifier_entry_point",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "سجّل مراجعة بتاريخ واسم في REVIEW.md أو approvals/",
+              "name": "human_witness",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "git ls-files | xargs file | grep -i binary",
+              "name": "binaries",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum <file> >> SHA256SUMS",
+              "name": "binaries_without_hash",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum -c SHA256SUMS",
+              "name": "checksum_files",
+              "unit": "عدد",
+              "value": 0
+            },
+            {
+              "fix": "sha256sum -c SHA256SUMS",
+              "name": "checksums_verify_now",
+              "unit": "0/1",
+              "value": 0
+            },
+            {
+              "fix": "خلي الـCI أو verify.sh يشغّل sha256sum -c SHA256SUMS",
+              "name": "checksums_enforced",
+              "unit": "0/1",
+              "value": 0
+            }
+          ],
+          "reason": "السجل: 1 من 3 كوميت رسالته متقولش ايه اللي اتغير | الشاهد: شاهد آلي 0، وفحص بأمر واحد 0، و0 سطر مراجعة مسجّل في المستودع | الرهن: مفيش أصول ثنائية محفوظة، فمفيش حاجة محتاجة رهن",
+          "source": "سورة البقرة ٢:٢٨٢–٢٨٣ · https://www.rfc-editor.org/rfc/rfc3161 · https://csrc.nist.gov/pubs/sp/800/92/final",
+          "title": "السجل المكتوب والشاهد",
+          "verdict": "broken",
+          "witness": "سطر في السجل لكل عملية + شاهد بيشوف + بصمة حد بيشيكها"
+        }
+      ],
+      "summary": {
+        "broken": 1,
+        "unknown": 0,
+        "verified": 0
+      },
+      "title": "السجل والشاهد"
     }
   ],
   "family_filter": "all",
@@ -992,11 +1099,11 @@
     "verified": 1
   },
   "summary_all": {
-    "broken": 2,
+    "broken": 3,
     "unknown": 11,
     "verified": 2
   },
   "target": "octocat/Hello-World@7fd1a60",
   "tool": "measure.py",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

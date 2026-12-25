@@ -1,5 +1,5 @@
 قواعد الأمان — psf/requests@76dfda3
-measure.py 1.2.0
+measure.py 1.3.0
 
 == قواعد الكود
   #  القاعدة                                          الحكم
@@ -28,7 +28,12 @@ measure.py 1.2.0
   3  السر بيتلغي من الخدمة قبل ما يتشال من التاريخ   مش قابلة للقياس
   الإجمالي: اتحققت 0 · اتكسرت 1 · مش قابلة للقياس 2
 
-الإجمالي الكلي: اتحققت 1 · اتكسرت 6 · مش قابلة للقياس 8
+== السجل والشاهد
+  #  القاعدة                            الحكم
+  7  السجل المكتوب والشاهد              اتكسرت
+  الإجمالي: اتحققت 0 · اتكسرت 1 · مش قابلة للقياس 0
+
+الإجمالي الكلي: اتحققت 1 · اتكسرت 7 · مش قابلة للقياس 8
 
 التفاصيل وأمر الإصلاح لكل رقم
 --- قواعد الكود
@@ -194,3 +199,34 @@ measure.py 1.2.0
       → أنشئ SECURITY-INCIDENTS.md وفيه سطر «- أُلغي من الخدمة: <تاريخ>» لكل حادثة
    incidents_without_revocation = غير معروف عدد
       → لا ينطبق قبل وجود السجل
+--- السجل والشاهد
+7) السجل المكتوب والشاهد — اتكسرت
+   السبب: السجل: 6497 عملية مكتوبة في سلسلة واحدة ملحقة فقط، و82.8٪ منها بتقول ايه اللي اتغير | الشاهد: شاهد آلي 1، وفحص بأمر واحد 1، و0 سطر مراجعة مسجّل في المستودع | الرهن: 5 أصل ثنائي من غير بصمة (docs/_static/requests-sidebar.png، ext/kr.png، ext/psf.png…)
+   recorded_entries = 6497 عدد
+      → git log --oneline | wc -l
+   unrecorded_changes = 0 عدد
+      → git add -A && git commit -m '<ايه اللي اتغير وليه>'
+   chain_append_only = 1 0/1
+      → متعملش rebase ولا amend على فرع مشترك: ادفع كوميت جديد بدل تعديل القديم
+   message_quality_ratio = 82.8 ٪
+      → اكتب في سطر الكوميت ايه اللي اتغير، مش 'update'
+   register_coverage = 0.0 ٪ (مفيش دفتر: في مستودع git السجل هو الكوميتات)
+      → اكتب دفتر فهرس (INDEX.md) فيه كل ملف بالاسم والتاريخ
+   ci_configs = 1 0/1
+      → أضف .github/workflows/ci.yml يشتغل على push
+   machine_witness = 1 0/1
+      → خلي الـCI يشتغل على push/pull_request، مش يدوي بس
+   verifier_entry_point = 1 0/1
+      → أضف verify.sh (أو make check) يشغّل الفحص من غير ما الكاتب موجود
+   human_witness = 0 عدد
+      → سجّل مراجعة بتاريخ واسم في REVIEW.md أو approvals/
+   binaries = 5 عدد
+      → git ls-files | xargs file | grep -i binary
+   binaries_without_hash = 5 عدد
+      → sha256sum <file> >> SHA256SUMS
+   checksum_files = 0 عدد
+      → sha256sum -c SHA256SUMS
+   checksums_verify_now = 0 0/1
+      → sha256sum -c SHA256SUMS
+   checksums_enforced = 0 0/1
+      → خلي الـCI أو verify.sh يشغّل sha256sum -c SHA256SUMS

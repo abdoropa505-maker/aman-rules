@@ -9,13 +9,14 @@
     python3 measure.py <مسار> --online         + قراءة الحساب وظهور المستودع من GitHub
     python3 measure.py <مسار> --restore-test   استرجاع حقيقي من الـremote، وبيتسجل في RESTORE.log
 
-العائلات: قواعد الكود (١٠) · قواعد الحساب (٢) · قواعد الأسرار (٣).
+العائلات: قواعد الكود (١٠) · قواعد الحساب (٢) · قواعد الأسرار (٣) · السجل والشاهد (١).
 بايثون 3 القياسي بس. مفيش شبكة في التشغيل الافتراضي.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -25,7 +26,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 VERIFIED, BROKEN, UNKNOWN = "verified", "broken", "unknown"
 VERDICT_AR = {VERIFIED: "اتحققت", BROKEN: "اتكسرت", UNKNOWN: "مش قابلة للقياس"}
@@ -64,11 +65,13 @@ SECRET_RULES = [
 FAMILY_CODE = "code"
 FAMILY_ACCOUNT = "account"
 FAMILY_SECRETS = "secrets"
+FAMILY_LEDGER = "ledger"
 
 FAMILIES = [
     (FAMILY_CODE, "قواعد الكود"),
     (FAMILY_ACCOUNT, "قواعد الحساب"),
     (FAMILY_SECRETS, "قواعد الأسرار"),
+    (FAMILY_LEDGER, "السجل والشاهد"),
 ]
 
 FAMILY_TITLES = dict(FAMILIES)
@@ -1108,6 +1111,286 @@ def fetch_branch_protection(f, token, timeout=20):
         return None
 
 
+# ------------------------------------------------------- عائلة السجل والشاهد
+# قاعدة واحدة في تلات أجزاء: السجل، والشاهد، والرهن.
+# مستخرجة من البقرة ٢:٢٨٢–٢٨٣، وبتتقاس بنفس الأداة عشان الرقم هنا يعني نفس الحاجة هناك.
+
+LEDGER_ID = 7
+LEDGER_KEY = "ledger"
+
+LEDGER_RULES = [
+    (7, "ledger", "السجل المكتوب والشاهد"),
+]
+
+REGISTER_RE = re.compile(
+    r"(?i)^(index|register|registry|manifest|files|contents|فهرس|سجل|دفتر)([-_.].*)?\.(md|txt|csv|json|tsv)$"
+)
+REVIEW_RE = re.compile(r"(?i)(review|signoff|sign-off|sign_off|approv|attest|audit|مراجعة|توقيع|إقرار)")
+CI_PATHS = (
+    ".github/workflows/", ".gitlab-ci.yml", ".travis.yml", "azure-pipelines.yml",
+    "Jenkinsfile", ".circleci/config.yml", "bitbucket-pipelines.yml",
+    ".drone.yml", "appveyor.yml", ".buildkite/pipeline.yml",
+)
+VERIFIER_NAMES = re.compile(r"(?i)^(verify|check|audit|selfcheck)([-_.].*)?\.(py|sh|bash)$")
+CHECKSUM_RUN_RE = re.compile(
+    r"(?i)(sha256sum\s+(-c|--check)|shasum\s+-a\s*256\s+-c|Get-FileHash|b3sum\s+-c)"
+)
+DATE_RE = re.compile(r"\b(20\d\d[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]20\d\d)\b")
+BAD_SUBJECTS = {
+    "update", "updates", "fix", "fixes", "wip", "test", "tmp", "temp",
+    "changes", "change", "edit", "edits", "commit", ".", "-", "",
+}
+
+
+def parse_checksum_pairs(text):
+    """(اسم الملف, البصمة) لكل سطر في ملف بصمات."""
+    out = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(r"^([0-9a-fA-F]{32,128})\s+\*?(.+)$", line)
+        if m:
+            out.append((m.group(2).strip().replace("\\", "/"), m.group(1).lower()))
+    return out
+
+
+def algo_of(digest):
+    return {32: "md5", 40: "sha1", 64: "sha256", 128: "sha512"}.get(len(digest), "sha256")
+
+
+def hash_file(path, algo):
+    h = hashlib.new(algo)
+    try:
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+    except OSError:
+        return None
+    return h.hexdigest()
+
+
+def collect_ledger_facts(facts, git=None):
+    """حقائق القاعدة دي، مقروءة من المستودع نفسه: السجل، الشاهد، الرهن."""
+    root = facts["root"]
+    git = git or Git(root)
+    out = {"root": root, "is_git": bool(facts.get("is_git"))}
+    out.update({"commits_total": 0, "roots": 0, "shallow": False, "subjects": [], "unrecorded": 0})
+    if out["is_git"]:
+        out["shallow"] = (git("rev-parse", "--is-shallow-repository") or "").strip() == "true"
+        parents = git.lines("rev-list", "--parents", "HEAD") or []
+        out["commits_total"] = len(parents)
+        out["roots"] = sum(1 for line in parents if len(line.split()) == 1)
+        out["subjects"] = git.lines("log", "--format=%s") or []
+        out["unrecorded"] = len(git.lines("status", "--porcelain") or [])
+
+    files, binaries, checksum_files, registers, reviews = [], [], [], [], []
+    ci_text = ""
+    verifier_text = ""
+    for full, rel in iter_files(root):
+        base = os.path.basename(rel)
+        files.append(rel)
+        if CHECKSUM_RE.match(base):
+            checksum_files.append(rel)
+            continue
+        if REGISTER_RE.match(base):
+            registers.append(rel)
+        if REVIEW_RE.search(base) and base.lower().endswith((".md", ".txt", ".csv", ".json")):
+            reviews.append(rel)
+        if rel.startswith(CI_PATHS) or base in CI_PATHS:
+            ci_text += read_text(full) + "\n"
+        if VERIFIER_NAMES.match(base) or base in (
+            "Makefile", "makefile", "tox.ini", "noxfile.py", "package.json", "run.sh"
+        ):
+            verifier_text += read_text(full) + "\n"
+        if is_binary(full, rel):
+            binaries.append(rel)
+
+    out["files"] = files
+    out["file_count"] = len(files)
+    out["binaries"] = sorted(binaries)
+    out["checksum_files"] = sorted(checksum_files)
+    out["registers"] = sorted(registers)
+    out["reviews"] = sorted(reviews)
+    out["ci_text"] = ci_text
+    out["verifier_text"] = verifier_text
+
+    entries, mismatched, missing = [], [], []
+    for rel in checksum_files:
+        for name, digest in parse_checksum_pairs(read_text(os.path.join(root, rel))):
+            entries.append((rel, name, digest))
+            path = os.path.join(root, name)
+            if not os.path.isfile(path):
+                missing.append(name)
+                continue
+            actual = hash_file(path, algo_of(digest))
+            if actual is not None and actual != digest:
+                mismatched.append(name)
+    out["checksum_entries"] = len(entries)
+    out["checksums_mismatched"] = sorted(set(mismatched))
+    out["checksums_missing"] = sorted(set(missing))
+    covered = {n for _, n, _ in entries}
+    out["binaries_unhashed"] = sorted(
+        b for b in binaries if b not in covered and os.path.basename(b) not in covered
+    )
+
+    register_text = "\n".join(read_text(os.path.join(root, r)) for r in registers)
+    ledger_files = set(registers) | set(checksum_files)
+    covered_total = [rel for rel in files if rel not in ledger_files]
+    out["register_listed"] = sum(
+        1 for rel in covered_total if rel in register_text or os.path.basename(rel) in register_text
+    )
+    out["register_total"] = len(covered_total)
+
+    out["ci_present"] = bool(ci_text.strip())
+    out["ci_on_change"] = bool(
+        re.search(r"(?i)\b(push|pull_request|pull-request|merge_request|branches)\b", ci_text)
+    )
+    out["ci_checks_hashes"] = bool(CHECKSUM_RUN_RE.search(ci_text))
+    names = "\n".join(os.path.basename(f) for f in files)
+    out["verifier_present"] = bool(
+        VERIFIER_NAMES.search(names)
+        or RUNNER_RE.search(verifier_text)
+        or CHECKSUM_RUN_RE.search(verifier_text)
+        or RUNNER_RE.search(ci_text)
+        or CHECKSUM_RUN_RE.search(ci_text)
+    )
+    out["review_records"] = sum(1 for r in reviews if DATE_RE.search(read_text(os.path.join(root, r))))
+    out["review_dated"] = out["review_records"] > 0
+    return out
+
+
+def good_subject(subject):
+    s = subject.strip()
+    return len(s) >= 15 and s.lower() not in BAD_SUBJECTS
+
+
+def check_ledger_record(f):
+    """الجزء الأول: كل عملية ليها قيد، والقيد ملحق فقط، والكتابة تنفع سجل."""
+    total = f["commits_total"]
+    good = sum(1 for s in f["subjects"] if good_subject(s))
+    ratio = round(100.0 * good / total, 1) if total else 0.0
+    chain = bool(f["is_git"] and not f["shallow"] and total > 0 and f["roots"] == 1)
+    cov = round(100.0 * f["register_listed"] / f["register_total"], 1) if f["register_total"] else 0.0
+    ms = [
+        metric("recorded_entries", total, "عدد", "git log --oneline | wc -l"),
+        metric("unrecorded_changes", f["unrecorded"], "عدد",
+               "git add -A && git commit -m '<ايه اللي اتغير وليه>'"),
+        metric("chain_append_only", 1 if chain else 0, "0/1",
+               "متعملش rebase ولا amend على فرع مشترك: ادفع كوميت جديد بدل تعديل القديم",
+               note="clone سطحي: السلسلة مش مقروءة" if f["is_git"] and f["shallow"] else ""),
+        metric("message_quality_ratio", ratio, "٪",
+               "اكتب في سطر الكوميت ايه اللي اتغير، مش 'update'"),
+        metric("register_coverage", cov, "٪",
+               "اكتب دفتر فهرس (INDEX.md) فيه كل ملف بالاسم والتاريخ",
+               note="" if f["registers"] else "مفيش دفتر: في مستودع git السجل هو الكوميتات"),
+    ]
+    if not f["is_git"] and not f["registers"]:
+        return UNKNOWN, "مفيش سجل يتقاس: مش مستودع git ومفيش دفتر فهرس بأسماء الملفات", ms
+    if f["is_git"] and total == 0:
+        return UNKNOWN, "المستودع بلا كوميتات: مفيش سجل مكتوب", ms
+    problems = []
+    if f["is_git"] and f["unrecorded"]:
+        problems.append(f"{f['unrecorded']} تغيير في الشجرة مش مكتوب في السجل")
+    if f["is_git"] and not chain and not f["shallow"]:
+        problems.append(f"سلسلة الكوميتات مش سلسلة واحدة (جذور: {f['roots']})، فالسجل مش ملحق فقط")
+    if f["is_git"] and total and ratio < 80.0:
+        problems.append(f"{total - good} من {total} كوميت رسالته متقولش ايه اللي اتغير")
+    if f["registers"] and cov < 90.0:
+        problems.append(f"الدفتر بيغطي {cov}٪ من الملفات: فيه ملفات مش مكتوبة")
+    if problems:
+        return BROKEN, "، ".join(problems), ms
+    if f["is_git"]:
+        return VERIFIED, f"{total} عملية مكتوبة في سلسلة واحدة ملحقة فقط، و{ratio}٪ منها بتقول ايه اللي اتغير", ms
+    return VERIFIED, f"دفتر فهرس بيغطي {cov}٪ من {f['register_total']} ملف", ms
+
+
+def check_ledger_witness(f):
+    """الجزء التاني: أرقام الشاهد تُعرض ولا تحكم.
+
+    القرار: الشاهد رقم بيتعرض بس — مش بيتأكد من مصدر خارجي، ومش بيحتاج توكن، ومش بيقلب
+    حكم القاعدة. السجل والرهن هما اللي بيحكموا؛ الشاهد بيقول أرقامه ويعدي.
+    """
+    machine = 1 if (f["ci_present"] and f["ci_on_change"]) else 0
+    human = f["review_records"]
+    ms = [
+        metric("ci_configs", 1 if f["ci_present"] else 0, "0/1",
+               "أضف .github/workflows/ci.yml يشتغل على push"),
+        metric("machine_witness", machine, "0/1",
+               "خلي الـCI يشتغل على push/pull_request، مش يدوي بس"),
+        metric("verifier_entry_point", 1 if f["verifier_present"] else 0, "0/1",
+               "أضف verify.sh (أو make check) يشغّل الفحص من غير ما الكاتب موجود"),
+        metric("human_witness", human, "عدد",
+               "سجّل مراجعة بتاريخ واسم في REVIEW.md أو approvals/"),
+    ]
+    reason = (f"شاهد آلي {machine}، وفحص بأمر واحد {1 if f['verifier_present'] else 0}، "
+              f"و{human} سطر مراجعة مسجّل في المستودع")
+    return None, reason, ms
+
+
+def check_ledger_guarantee(f):
+    """الجزء التالت: رهن محفوظ بيحسم الخلاف لما الشاهد ما يبقاش متاح."""
+    n_hash = len(f["checksum_files"])
+    verify_ok = 1 if (n_hash and not f["checksums_mismatched"] and not f["checksums_missing"]) else 0
+    enforced = 1 if (n_hash and (f["ci_checks_hashes"] or CHECKSUM_RUN_RE.search(f["verifier_text"]))) else 0
+    ms = [
+        metric("binaries", len(f["binaries"]), "عدد", "git ls-files | xargs file | grep -i binary"),
+        metric("binaries_without_hash", len(f["binaries_unhashed"]), "عدد",
+               "sha256sum <file> >> SHA256SUMS"),
+        metric("checksum_files", n_hash, "عدد", "sha256sum -c SHA256SUMS"),
+        metric("checksums_verify_now", verify_ok, "0/1", "sha256sum -c SHA256SUMS"),
+        metric("checksums_enforced", enforced, "0/1",
+               "خلي الـCI أو verify.sh يشغّل sha256sum -c SHA256SUMS"),
+    ]
+    if not f["binaries"] and not n_hash:
+        return VERIFIED, "مفيش أصول ثنائية محفوظة، فمفيش حاجة محتاجة رهن", ms
+    problems = []
+    if f["binaries_unhashed"]:
+        sample = "، ".join(f["binaries_unhashed"][:3])
+        more = "…" if len(f["binaries_unhashed"]) > 3 else ""
+        problems.append(f"{len(f['binaries_unhashed'])} أصل ثنائي من غير بصمة ({sample}{more})")
+    if f["checksums_mismatched"]:
+        problems.append(f"{len(f['checksums_mismatched'])} ملف بصمته مش مطابقة: الرهن اتكسر")
+    if f["checksums_missing"]:
+        problems.append(f"{len(f['checksums_missing'])} ملف مذكور في البصمات ومش موجود")
+    if n_hash and not enforced:
+        problems.append("البصمات موجودة بس محدش بيشيكها (لا CI ولا سكربت)")
+    if problems:
+        return BROKEN, "، ".join(problems), ms
+    return VERIFIED, f"{f['checksum_entries']} بصمة مطابقة دلوقتي وبتتشيك آليًا", ms
+
+
+LEDGER_PARTS = ("السجل", "الشاهد", "الرهن")
+
+
+def combine_ledger(parts):
+    """قاعدة واحدة من تلات أجزاء: الحكم للأسوأ، والسبب بيقول أي جزء وقع."""
+    # الشاهد مابيرجعش حكم: بيعرض أرقام، والسجل والرهن هما اللي بيحكموا.
+    verdicts = [v for v, _, _ in parts if v is not None]
+    if BROKEN in verdicts:
+        verdict = BROKEN
+    elif UNKNOWN in verdicts:
+        verdict = UNKNOWN
+    else:
+        verdict = VERIFIED
+    bits, metrics = [], []
+    for label, (v, reason, ms) in zip(LEDGER_PARTS, parts):
+        bits.append(f"{label}: {reason}" if v != UNKNOWN else f"{label}: مش مقاسة — {reason}")
+        metrics.extend(ms)
+    return {
+        "id": LEDGER_ID, "key": LEDGER_KEY, "title": LEDGER_RULES[0][2],
+        "verdict": verdict, "reason": " | ".join(bits), "metrics": metrics,
+        "witness": "سطر في السجل لكل عملية + شاهد بيشوف + بصمة حد بيشيكها",
+        "source": "سورة البقرة ٢:٢٨٢–٢٨٣ · https://www.rfc-editor.org/rfc/rfc3161 · "
+                  "https://csrc.nist.gov/pubs/sp/800/92/final",
+    }
+
+
+def check_ledger(facts, git=None):
+    lf = collect_ledger_facts(facts, git=git)
+    return combine_ledger([check_ledger_record(lf), check_ledger_witness(lf), check_ledger_guarantee(lf)])
+
+
 # ------------------------------------------------------------------ measure
 
 # ------------------------------------------------------------------ measure
@@ -1599,9 +1882,13 @@ def measure(root, git=None, protection=None, label=None, online=None, family="al
         check_no_personal_email_in_public(facts, online),
         check_revoke_before_rewrite(facts),
     ]
+    ledger = [
+        check_ledger(facts),
+    ]
 
     families = []
-    for fid, rules in ((FAMILY_CODE, code), (FAMILY_ACCOUNT, account), (FAMILY_SECRETS, secrets)):
+    for fid, rules in ((FAMILY_CODE, code), (FAMILY_ACCOUNT, account),
+                       (FAMILY_SECRETS, secrets), (FAMILY_LEDGER, ledger)):
         families.append({
             "id": fid,
             "title": FAMILY_TITLES[fid],
@@ -1662,13 +1949,13 @@ def render_text(report):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="أداة قياس واحدة لقواعد الأمان: الكود والحساب والأسرار")
+    ap = argparse.ArgumentParser(description="أداة قياس واحدة لقواعد الأمان: الكود والحساب والأسرار والسجل والشاهد")
     ap.add_argument("path", nargs="?", default=".", help="مسار المشروع")
     ap.add_argument("--json", action="store_true", help="مخرَج للماكينة")
     ap.add_argument("--online", action="store_true",
                     help="اقرأ حماية الفرع والعاملين وظهور المستودع من GitHub (محتاج GITHUB_TOKEN)")
     ap.add_argument("--label", default=None, help="اسم بديل للهدف في التقرير (عشان المخرجات تفضل ثابتة)")
-    ap.add_argument("--family", default="all", choices=["all", FAMILY_CODE, FAMILY_ACCOUNT, FAMILY_SECRETS],
+    ap.add_argument("--family", default="all", choices=["all", FAMILY_CODE, FAMILY_ACCOUNT, FAMILY_SECRETS, FAMILY_LEDGER],
                     help="اعرض عائلة واحدة بس (الافتراضي: كل العائلات)")
     ap.add_argument("--history-cap", type=int, default=HISTORY_CAP_BYTES,
                     help="أقصى بايتات تتقرا من تاريخ git في فحص الأسرار")
@@ -1684,7 +1971,8 @@ def main(argv=None):
         return 2
 
     if args.only:
-        known = set(RULE_TITLES) | {key for _, key, _ in ACCOUNT_RULES} | {key for _, key, _ in SECRET_RULES}
+        known = (set(RULE_TITLES) | {key for _, key, _ in ACCOUNT_RULES}
+             | {key for _, key, _ in SECRET_RULES} | {key for _, key, _ in LEDGER_RULES})
         unknown = [k for k in args.only if k not in known]
         if unknown:
             sys.stderr.write(f"مفتاح قاعدة مش معروف: {'، '.join(unknown)}. المتاح: {'، '.join(sorted(known))}\n")
