@@ -305,11 +305,12 @@ class TestFamilies(unittest.TestCase):
     def tearDown(self):
         self.fx.cleanup()
 
-    def test_three_families_always_present(self):
+    def test_four_families_always_present(self):
         report = measure.measure(self.fx.root)
-        self.assertEqual([f["id"] for f in report["families"]], ["code", "account", "secrets"])
-        self.assertEqual([len(f["rules"]) for f in report["families"]], [10, 2, 3])
-        self.assertEqual(sum(report["summary_all"].values()), 15)
+        self.assertEqual([f["id"] for f in report["families"]],
+                         ["code", "account", "secrets", "ledger"])
+        self.assertEqual([len(f["rules"]) for f in report["families"]], [10, 2, 3, 1])
+        self.assertEqual(sum(report["summary_all"].values()), 16)
 
     def test_code_rules_stay_for_compatibility(self):
         report = measure.measure(self.fx.root)
@@ -321,9 +322,15 @@ class TestFamilies(unittest.TestCase):
         self.assertEqual([f["id"] for f in report["families"]], ["secrets"])
         self.assertEqual(len(report["families"][0]["rules"]), 3)
 
+    def test_ledger_family_filter(self):
+        report = measure.measure(self.fx.root, family="ledger")
+        self.assertEqual([f["id"] for f in report["families"]], ["ledger"])
+        self.assertEqual([r["id"] for r in report["families"][0]["rules"]], [7])
+        self.assertEqual(report["families"][0]["rules"][0]["key"], "ledger")
+
     def test_text_has_all_family_titles(self):
         text = measure.render_text(measure.measure(self.fx.root))
-        for title in ("قواعد الكود", "قواعد الحساب", "قواعد الأسرار"):
+        for title in ("قواعد الكود", "قواعد الحساب", "قواعد الأسرار", "السجل والشاهد"):
             self.assertIn(title, text)
 
 
@@ -587,6 +594,120 @@ class TestRulesEightToEleven(unittest.TestCase):
             facts = measure.collect_facts(fx.root)
             r = measure.check_restore(facts)
             self.assertEqual(r["verdict"], measure.VERIFIED)
+        finally:
+            fx.cleanup()
+
+
+class TestLedger(unittest.TestCase):
+    """القاعدة ٧: السجل والشاهد والرهن — والشاهد رقم بيتعرض ولا يحكم."""
+
+    def _repo(self, review=None, checksums=None, binary=None, ci=True):
+        fx = Fixture()
+        fx.init_git()
+        write(fx.root, "a.py", "print(1)\n")
+        if ci:
+            write(fx.root, ".github/workflows/ci.yml",
+                  "on: [push, pull_request]\njobs:\n  t:\n    runs-on: ubuntu-latest\n"
+                  "    steps:\n      - run: python3 -m unittest discover -s tests\n")
+        write(fx.root, "verify.sh", "#!/bin/sh\npython3 -m unittest discover -s tests\n")
+        if review is not None:
+            write(fx.root, "REVIEW.md", review)
+        if binary is not None:
+            write(fx.root, binary, b"\x00\x01\x02", binary=True)
+        if checksums is not None:
+            write(fx.root, "SHA256SUMS", checksums)
+        fx.commit("add the first module and its checks")
+        return fx
+
+    def _rule7(self, fx):
+        report = measure.measure(fx.root)
+        ledger = [f for f in report["families"] if f["id"] == "ledger"][0]
+        return ledger["rules"][0]
+
+    def _metric(self, rule, name):
+        return [m for m in rule["metrics"] if m["name"] == name][0]
+
+    def test_rule_seven_has_the_three_parts(self):
+        fx = self._repo()
+        try:
+            rule = self._rule7(fx)
+            self.assertEqual(rule["id"], 7)
+            self.assertEqual(rule["key"], "ledger")
+            self.assertIn("السجل:", rule["reason"])
+            self.assertIn("الشاهد:", rule["reason"])
+            self.assertIn("الرهن:", rule["reason"])
+        finally:
+            fx.cleanup()
+
+    def test_missing_human_review_is_a_number_not_a_verdict(self):
+        fx = self._repo()
+        try:
+            rule = self._rule7(fx)
+            self.assertEqual(rule["verdict"], measure.VERIFIED, rule["reason"])
+            human = self._metric(rule, "human_witness")
+            self.assertEqual(human["value"], 0)
+            self.assertEqual(human["unit"], "عدد")
+            self.assertIn("0 سطر مراجعة", rule["reason"])
+        finally:
+            fx.cleanup()
+
+    def test_dated_review_is_counted(self):
+        fx = self._repo(review="مراجعة 2026-12-22 — راجعها فلان\n")
+        try:
+            rule = self._rule7(fx)
+            self.assertEqual(self._metric(rule, "human_witness")["value"], 1)
+            self.assertIn("1 سطر مراجعة", rule["reason"])
+        finally:
+            fx.cleanup()
+
+    def test_witness_reads_no_external_source(self):
+        fx = self._repo()
+        try:
+            rule = self._rule7(fx)
+            for m in rule["metrics"]:
+                self.assertNotIn("--online", m["fix"], m["name"])
+                self.assertNotIn("GITHUB_TOKEN", m["fix"], m["name"])
+        finally:
+            fx.cleanup()
+
+    def test_record_breaks_on_unrecorded_change(self):
+        fx = self._repo()
+        try:
+            write(fx.root, "b.py", "print(2)\n")
+            rule = self._rule7(fx)
+            self.assertEqual(rule["verdict"], measure.BROKEN)
+            self.assertIn("مش مكتوب في السجل", rule["reason"])
+        finally:
+            fx.cleanup()
+
+    def test_guarantee_breaks_on_binary_without_hash(self):
+        fx = self._repo(binary="logo.png")
+        try:
+            rule = self._rule7(fx)
+            self.assertEqual(rule["verdict"], measure.BROKEN)
+            self.assertEqual(self._metric(rule, "binaries_without_hash")["value"], 1)
+        finally:
+            fx.cleanup()
+
+    def test_guarantee_passes_when_hash_is_checked(self):
+        fx = self._repo(binary="logo.png")
+        try:
+            digest = measure.hash_file(os.path.join(fx.root, "logo.png"), "sha256")
+            write(fx.root, "SHA256SUMS", f"{digest}  logo.png\n")
+            fx.commit("record the fingerprint of the logo")
+            rule = self._rule7(fx)
+            self.assertEqual(self._metric(rule, "binaries_without_hash")["value"], 0)
+            self.assertEqual(self._metric(rule, "checksums_verify_now")["value"], 1)
+        finally:
+            fx.cleanup()
+
+    def test_no_git_and_no_register_is_not_measurable(self):
+        fx = Fixture()
+        try:
+            write(fx.root, "notes.txt", "hello\n")
+            rule = self._rule7(fx)
+            self.assertEqual(rule["verdict"], measure.UNKNOWN, rule["reason"])
+            self.assertIn("مفيش سجل يتقاس", rule["reason"])
         finally:
             fx.cleanup()
 
