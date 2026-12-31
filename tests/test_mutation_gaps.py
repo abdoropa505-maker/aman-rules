@@ -356,3 +356,52 @@ class FactCollector(unittest.TestCase):
         verdict, reason, _ = measure.check_ledger_record(ledger_facts(fx.root))
         self.assertEqual(verdict, measure.BROKEN, reason)
         self.assertIn("مش مكتوب", reason)
+
+
+class CommandLineAndReport(unittest.TestCase):
+    """الدور الرابع: الـCLI والتقرير النصي ومسار --online وallowlist الـASVS."""
+
+    def _repo(self, files=None):
+        fx = Fixture()
+        self.addCleanup(fx.cleanup)
+        fx.init_git()
+        base = {"app/__init__.py": "", "app/core.py": "def add(a, b):\n    return a + b\n",
+                "tests/test_core.py": "from app.core import add\n\ndef test_add():\n    assert add(1, 2) == 3\n",
+                ".github/workflows/ci.yml":
+                    "permissions:\n  contents: read\njobs:\n  t:\n    steps:\n"
+                    "      - run: python3 -m unittest discover -s tests\n",
+                ".github/CODEOWNERS": "* @owner\n",
+                "requirements.txt": "requests==2.31.0\n"}
+        base.update(files or {})
+        for rel, text in base.items():
+            write(fx.root, rel, text)
+        fx.commit()
+        return fx.root
+
+    def test_only_keeps_the_rule_that_was_asked_for(self):
+        report = measure.measure(self._repo(), only=["supply_chain"])
+        keys = [r["key"] for fam in report["families"] for r in fam["rules"]]
+        self.assertEqual(keys, ["supply_chain"])
+
+    def test_the_text_report_keeps_the_reason_and_the_fix(self):
+        report = measure.measure(self._repo())
+        text = measure.render_text(report)
+        for fam in report["families"]:
+            for r in fam["rules"]:
+                self.assertIn(r["reason"], text, r["title"])
+                for m in r["metrics"]:
+                    self.assertIn(m["fix"], text, f"{r['title']} / {m['name']}")
+
+    def test_online_branch_protection_reaches_the_authorization_rule(self):
+        root = self._repo()
+        without = [r for r in measure.measure(root)["rules"] if r["id"] == 6][0]
+        self.assertEqual(without["verdict"], measure.UNKNOWN, without["reason"])
+        with_online = [r for r in measure.measure(root, online={"branch_protection": True})["rules"]
+                       if r["id"] == 6][0]
+        self.assertEqual(with_online["verdict"], measure.VERIFIED, with_online["reason"])
+
+    def test_the_asvs_allowlist_excuses_the_named_sink(self):
+        root = self._repo({"app/run.py": "import os\nos.system('ls')\n",
+                           ".cwe-allow": "CWE-78 os.system: app/run.py\n"})
+        r = measure.check_asvs(measure.collect_facts(root))
+        self.assertEqual(r["verdict"], measure.VERIFIED, r["reason"])
