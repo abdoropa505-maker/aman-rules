@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """اختبارات أداة القياس نفسها. تشغيل: python3 -m unittest discover -s tests -v"""
 
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -204,6 +206,73 @@ class TestCiDetection(unittest.TestCase):
 
     def test_no_ci(self):
         self.assertFalse(measure.ci_runs_tests(""))
+
+
+class TestMultiplicityMirrors(unittest.TestCase):
+    """القاعدة ١: المرآة إعداد بيتقرا وقت التشغيل، والأداة مش بتدّعي إن مفيش مرآة."""
+
+    def _facts(self, **over):
+        f = {"is_git": True, "remotes": [("origin", "https://github.com/owner/repo.git")],
+             "mirrors": [], "mirrors_given": False}
+        f.update(over)
+        return f
+
+    def test_one_host_without_mirrors_is_unknown_not_broken(self):
+        r = measure.check_multiplicity(self._facts())
+        self.assertEqual(r["verdict"], measure.UNKNOWN)
+        self.assertIn("--mirrors", r["reason"])
+
+    def test_declared_mirror_on_another_host_verifies(self):
+        f = self._facts(mirrors=["https://gitlab.com/owner/repo.git"], mirrors_given=True)
+        r = measure.check_multiplicity(f)
+        self.assertEqual(r["verdict"], measure.VERIFIED)
+        self.assertIn("gitlab.com", r["reason"])
+        self.assertIn("github.com", r["reason"])
+
+    def test_declared_mirror_on_the_same_host_breaks(self):
+        f = self._facts(mirrors=["https://github.com/owner/repo-mirror.git"], mirrors_given=True)
+        self.assertEqual(measure.check_multiplicity(f)["verdict"], measure.BROKEN)
+
+    def test_cli_accepts_mirrors_and_reports_verified(self):
+        fx = Fixture()
+        try:
+            fx.init_git()
+            write(fx.root, "a.py", "print(1)\n")
+            fx.commit()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = measure.main([fx.root, "--json", "--mirrors=gitlab.com"])
+            self.assertEqual(code, 0)
+            report = json.loads(out.getvalue())
+            rule = None
+            for family in report["families"]:
+                for r in family["rules"]:
+                    if r["key"] == "multiplicity":
+                        rule = r
+            self.assertIsNotNone(rule)
+            self.assertEqual(rule["verdict"], measure.VERIFIED)
+            declared = [m for m in rule["metrics"] if m["name"] == "declared_mirrors"]
+            self.assertEqual(declared[0]["value"], 1)
+            self.assertIn("gitlab.com", declared[0]["note"])
+        finally:
+            fx.cleanup()
+
+    def test_cli_without_mirrors_stays_unknown(self):
+        fx = Fixture()
+        try:
+            fx.init_git()
+            write(fx.root, "a.py", "print(1)\n")
+            fx.commit()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                measure.main([fx.root, "--json"])
+            report = json.loads(out.getvalue())
+            for family in report["families"]:
+                for r in family["rules"]:
+                    if r["key"] == "multiplicity":
+                        self.assertEqual(r["verdict"], measure.UNKNOWN)
+        finally:
+            fx.cleanup()
 
 
 class TestChecks(unittest.TestCase):
