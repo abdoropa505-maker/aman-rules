@@ -138,13 +138,15 @@ This repository is measured by the same tool, against the same standard, with no
 
 | Family | Verified | Broken | Not measurable |
 |---|---|---|---|
-| Code | 4 | 3 | 3 |
+| Code | 5 | 1 | 4 |
 | Account | 0 | 0 | 2 |
 | Secrets | 1 | 0 | 2 |
 | Record and witness | 1 | 0 | 0 |
-| **Total** | **6** | **3** | **7** |
+| **Total** | **7** | **1** | **8** |
 
-What is broken is written here instead of hidden: the repository has one host (no second host yet), its commits are not signed (there is no signing key on the machine that wrote it), and the two workflows name `actions/checkout` and `actions/setup-python` by tag rather than by commit SHA. All three are real, and each is one change away.
+What is broken is written here instead of hidden, and only one rule is left: every commit is unsigned, because there is no signing key on the machine that wrote it, and fixing that means rewriting the history, which is the repository owner's call.
+
+The mirror rule reads "not measurable", not broken: a clone sees one host, so a second host is passed at run time with `--mirrors=<host>` and nothing about it is written into the repository. Both workflows now pin `actions/checkout` and `actions/setup-python` by full commit SHA and declare `permissions: contents: read`, which is what moved supply chain and the ASVS pack from broken to verified.
 
 ## License
 
